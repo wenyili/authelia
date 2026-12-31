@@ -141,6 +141,7 @@ func NewConfig(config *schema.IdentityProvidersOpenIDConnect, issuer *Issuer, te
 
 // Config is an implementation of the oauthelia2.Configurator.
 type Config struct {
+	managed *managedClients
 	// GlobalSecret is the global secret used to sign and verify signatures.
 	GlobalSecret []byte
 
@@ -833,6 +834,9 @@ func (c *Config) GetSanitationWhiteList(ctx context.Context) (whitelist []string
 
 // GetJWTScopeField returns the JWT scope field.
 func (c *Config) GetJWTScopeField(ctx context.Context) (field jwt.JWTScopeFieldEnum) {
+	if ctx.Value(managedTokenContextKey{}) == true {
+		return jwt.JWTScopeFieldString
+	}
 	if c.JWTScopeField == jwt.JWTScopeFieldUnset {
 		c.JWTScopeField = jwt.JWTScopeFieldList
 	}
@@ -1707,67 +1711,67 @@ func (c *Config) GetTokenEndpointBindingHandlers(ctx context.Context) (handlers 
 // describe an endpoint which does not exist. The Store reports the same by refusing to create, update, or delete a
 // client.
 
-// GetRFC7591ClientRegistrationEndpointURL returns an empty string as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationEndpointURL returns an empty string for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationEndpointURL(ctx context.Context) (endpoint string) {
 	return ""
 }
 
-// GetRFC7591ClientRegistrationGlobalSecretKey returns no key as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationGlobalSecretKey returns no key for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationGlobalSecretKey(ctx context.Context, algorithm string) (key *oauthelia2.HMACKey, err error) {
 	return nil, nil
 }
 
-// GetRFC7591ClientRegistrationGlobalSecretKeyByID returns no key as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationGlobalSecretKeyByID returns no key for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationGlobalSecretKeyByID(ctx context.Context, id string) (key *oauthelia2.HMACKey, err error) {
 	return nil, nil
 }
 
-// GetRFC7591ClientRegistrationRotatedGlobalSecretKeys returns no keys as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationRotatedGlobalSecretKeys returns no keys for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationRotatedGlobalSecretKeys(ctx context.Context) (keys []oauthelia2.HMACKey, err error) {
 	return nil, nil
 }
 
-// GetRFC7591ClientSecretLifespan returns zero as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientSecretLifespan returns zero for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientSecretLifespan(ctx context.Context) (lifespan time.Duration) {
 	return 0
 }
 
-// GetRFC7591ClientRegistrationStrategy returns nil as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationStrategy returns nil for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationStrategy(ctx context.Context) (strategy oauthelia2.ClientRegistrationStrategy) {
 	return nil
 }
 
-// GetRFC7591ClientRegistrationMetadataStrategy returns nil as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationMetadataStrategy returns nil for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationMetadataStrategy(ctx context.Context) (strategy oauthelia2.ClientRegistrationMetadataStrategy) {
 	return nil
 }
 
-// GetRFC7591ClientRegistrationEndpointAuthStrategy returns nil as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationEndpointAuthStrategy returns nil for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationEndpointAuthStrategy(ctx context.Context) (strategy oauthelia2.ClientRegistrationEndpointAuthStrategy) {
 	return nil
 }
 
-// GetRFC7591ClientRegistrationValidators returns no validators as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationValidators returns no validators for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationValidators(ctx context.Context) (validators []oauthelia2.ClientRegistrationValidator) {
 	return nil
 }
 
-// GetRFC7591ClientRegistrationEndpointAudiences returns no audiences as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationEndpointAudiences returns no audiences for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationEndpointAudiences(ctx context.Context) (audiences []string) {
 	return nil
 }
 
-// GetRFC7591ClientRegistrationScopes returns no scopes as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationScopes returns no initial access token scopes for open registration.
 func (c *Config) GetRFC7591ClientRegistrationScopes(ctx context.Context) (scopes []string) {
 	return nil
 }
 
-// GetRFC7591ClientRegistrationGrantTypes returns no grant types as no RFC 7591 registration endpoint is served.
+// GetRFC7591ClientRegistrationGrantTypes returns no grant types for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591ClientRegistrationGrantTypes(ctx context.Context) (grantTypes []string) {
 	return nil
 }
 
-// GetRFC7591AllowNativeImplicitGrant returns false as no RFC 7591 registration endpoint is served.
+// GetRFC7591AllowNativeImplicitGrant returns false for the unused provider-managed registration endpoint.
 func (c *Config) GetRFC7591AllowNativeImplicitGrant(ctx context.Context) (allow bool) {
 	return false
 }

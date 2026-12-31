@@ -40,7 +40,8 @@
     "env": "AUTHELIA_ADMINISTRATION_ELEVATED_SESSION_REQUIRE_SECOND_FACTOR"
   },
   {
-    "path": "administration.enable_user_management",
+    "path": "administration.enable_oauth_resource_management",
+    "administration.enable_user_management",
     "secret": false,
     "env": "AUTHELIA_ADMINISTRATION_ENABLE_USER_MANAGEMENT"
   },

@@ -28,6 +28,7 @@ import (
 
 	"github.com/authelia/authelia/v4/internal/configuration/schema"
 	"github.com/authelia/authelia/v4/internal/expression"
+	"github.com/authelia/authelia/v4/internal/oauthregistry"
 	"github.com/authelia/authelia/v4/internal/oidc"
 	"github.com/authelia/authelia/v4/internal/utils"
 )
@@ -99,8 +100,17 @@ func validateOIDC(ctx *ValidateCtx, config *schema.Configuration, validator *sch
 	validateOIDCOptionsCORS(config.IdentityProviders.OIDC, validator)
 
 	if len(config.IdentityProviders.OIDC.Clients) == 0 {
-		validator.Push(errors.New(errFmtOIDCProviderNoClientsConfigured))
+		if !config.Administration.OAuthResourcesEnabled() {
+			validator.Push(errors.New(errFmtOIDCProviderNoClientsConfigured))
+		}
 	} else {
+		if config.Administration.OAuthResourcesEnabled() {
+			for _, client := range config.IdentityProviders.OIDC.Clients {
+				if strings.HasPrefix(client.ID, oauthregistry.ClientPrefix) {
+					validator.Push(fmt.Errorf("OIDC static client %q uses the dynamic client prefix", client.ID))
+				}
+			}
+		}
 		validateOIDCClients(ctx, config.IdentityProviders.OIDC, validator)
 	}
 

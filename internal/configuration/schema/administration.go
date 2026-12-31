@@ -10,10 +10,15 @@ import (
 
 // Administration represents the administration configuration.
 type Administration struct {
-	Enabled              bool                          `koanf:"enabled" yaml:"enabled" toml:"enabled" json:"enabled" jsonschema:"default=false,title=Enabled" jsonschema_description:"Enables administration interface features."`
-	AdminGroup           string                        `koanf:"admin_group" yaml:"admin_group" toml:"admin_group" json:"admin_group" jsonschema:"default=authelia-admin,title=Admin Group" jsonschema_description:"The Group that will allow a user to access authelia administration features."`
-	EnableUserManagement bool                          `koanf:"enable_user_management" yaml:"enable_user_management" toml:"enable_user_management" json:"enable_user_management" jsonschema:"default=false,title=Enable User Management" jsonschema_description:"Enables the user management interface for users with the admin_group group."`
-	ElevatedSession      AdministrationElevatedSession `koanf:"elevated_session" yaml:"elevated_session,omitempty" toml:"elevated_session,omitempty" json:"elevated_session,omitempty" jsonschema:"title=Elevated Session" jsonschema_description:"Administration options for obtaining an administrator Elevated Session which is required for the administration features."`
+	Enabled                       bool                          `koanf:"enabled" yaml:"enabled" toml:"enabled" json:"enabled" jsonschema:"default=false,title=Enabled" jsonschema_description:"Enables administration interface features."`
+	AdminGroup                    string                        `koanf:"admin_group" yaml:"admin_group" toml:"admin_group" json:"admin_group" jsonschema:"default=authelia-admin,title=Admin Group" jsonschema_description:"The Group that will allow a user to access authelia administration features."`
+	EnableOAuthResourceManagement bool                          `koanf:"enable_oauth_resource_management" yaml:"enable_oauth_resource_management" toml:"enable_oauth_resource_management" json:"enable_oauth_resource_management" jsonschema:"default=false,title=Enable OAuth Resource Management" jsonschema_description:"Enables administrator-managed OAuth resources and dynamic clients."`
+	EnableUserManagement          bool                          `koanf:"enable_user_management" yaml:"enable_user_management" toml:"enable_user_management" json:"enable_user_management" jsonschema:"default=false,title=Enable User Management" jsonschema_description:"Enables the user management interface for users with the admin_group group."`
+	ElevatedSession               AdministrationElevatedSession `koanf:"elevated_session" yaml:"elevated_session,omitempty" toml:"elevated_session,omitempty" json:"elevated_session,omitempty" jsonschema:"title=Elevated Session" jsonschema_description:"Administration options for obtaining an administrator Elevated Session which is required for the administration features."`
+}
+
+func (a Administration) OAuthResourcesEnabled() bool {
+	return a.Enabled && a.EnableOAuthResourceManagement
 }
 
 // IsUserManagementEnabled returns true when both the administration features and user management are enabled.

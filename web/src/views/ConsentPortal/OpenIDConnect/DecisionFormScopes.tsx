@@ -11,10 +11,11 @@ import DecisionFormSection, { DecisionFormSectionItem } from "@views/ConsentPort
 
 export interface Props {
     scopes: string[];
+    descriptions?: Record<string, string>;
     headless?: boolean;
 }
 
-function DecisionFormScopes({ headless, scopes }: Props) {
+function DecisionFormScopes({ descriptions, headless, scopes }: Props) {
     const { t: translate } = useTranslation(["consent"]);
 
     if (scopes.length === 0) {
@@ -22,7 +23,7 @@ function DecisionFormScopes({ headless, scopes }: Props) {
     }
 
     const items = scopes.map((scope: string) => {
-        const label = formatScope(translate(`scopes.${scope}`, { nsSeparator: false }), scope);
+        const label = descriptions?.[scope] ?? formatScope(translate(`scopes.${scope}`, { nsSeparator: false }), scope);
 
         return (
             <DecisionFormSectionItem

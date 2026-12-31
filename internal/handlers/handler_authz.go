@@ -20,6 +20,8 @@ import (
 	"github.com/authelia/authelia/v4/internal/configuration/schema"
 	"github.com/authelia/authelia/v4/internal/expression"
 	"github.com/authelia/authelia/v4/internal/middlewares"
+	reg "github.com/authelia/authelia/v4/internal/oauthregistry"
+	"github.com/authelia/authelia/v4/internal/oidc"
 	"github.com/authelia/authelia/v4/internal/random"
 	"github.com/authelia/authelia/v4/internal/session"
 	"github.com/authelia/authelia/v4/internal/storage"
@@ -210,6 +212,30 @@ func (authz *Authz) Handler(ctx AuthzContext) {
 		},
 		object,
 	)
+
+	if ctx.GetConfiguration().Administration.OAuthResourcesEnabled() {
+		repo, ok := ctx.GetProviderStorage().(reg.Repository)
+		if !ok {
+			ctx.ReplyStatusCode(503)
+			return
+		}
+		settings, loadErr := repo.OAuthSettings(ctx)
+		if loadErr != nil {
+			ctx.ReplyStatusCode(503)
+			return
+		}
+		if r := settings.WebResource(object.URL); r != nil {
+			ruleHasSubject = true
+			if !r.Enabled {
+				required = authorization.Denied
+			} else if authn.Username == "" {
+				required = max(required, authorization.NewLevel(r.Level))
+			} else {
+				policy := oidc.ManagedResourcePolicy(*r)
+				required = max(required, policy.GetRequiredLevel(authorization.Subject{Username: authn.Username, Groups: authn.Details.GetGroups()}))
+			}
+		}
+	}
 
 	if err != nil && authz.handleAuthnError(ctx, authn, strategy, &object, autheliaURL, err, ruleHasSubject, required) {
 		return

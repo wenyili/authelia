@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -526,6 +527,32 @@ type discoveryMetadataHook struct {
 }
 
 func (h discoveryMetadataHook) HandleDiscoveryMetadata(ctx context.Context, metadata *oauthelia2.OpenIDConnectProviderMetadata) (err error) {
+	if h.config.managed != nil {
+		settings, err := h.config.managed.repo.OAuthSettings(ctx)
+		if err != nil {
+			return err
+		}
+		if issuer := h.config.GetIssuer(ctx); settings.Issuer == issuer {
+			if settings.Open {
+				metadata.RegistrationEndpoint = strings.TrimRight(issuer, "/") + ManagedRegistrationPath
+			}
+			known := make(map[string]bool, len(metadata.ScopesSupported))
+			for _, scope := range metadata.ScopesSupported {
+				known[scope] = true
+			}
+			for _, resource := range settings.Resources {
+				if !resource.Enabled {
+					continue
+				}
+				for _, scope := range resource.Scopes {
+					if !known[scope.Name] {
+						known[scope.Name] = true
+						metadata.ScopesSupported = append(metadata.ScopesSupported, scope.Name)
+					}
+				}
+			}
+		}
+	}
 	metadata.ClaimsSupported = slices.DeleteFunc(metadata.ClaimsSupported, func(claim string) bool {
 		return claim == ClaimAuthenticationContextClassReference
 	})

@@ -692,6 +692,17 @@ func (c *RegisteredClient) GetConsentResponseBody(session RequesterFormSession, 
 		PreConfiguration:  c.ConsentPolicy.Mode == ClientConsentModePreConfigured && !disablePreConf,
 	}
 
+	if c.managedResource != nil {
+		body.ResourceName = c.managedResource.Name
+		body.ScopeDescriptions = map[string]string{}
+		for _, scope := range c.managedResource.Scopes {
+			body.ScopeDescriptions[scope.Name] = scope.Description
+		}
+		if u, err := url.Parse(form.Get("redirect_uri")); err == nil {
+			body.RedirectHost = u.Host
+		}
+	}
+
 	if c.LogoURI != nil {
 		body.ClientLogoURI = c.LogoURI.String()
 	}

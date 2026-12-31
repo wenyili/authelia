@@ -26,6 +26,7 @@ import { Route as RevokeResetPasswordRouteImport } from './routes/revoke/reset-p
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SettingsExternalIdentityRouteImport } from './routes/settings/external-identity'
 import { Route as SettingsGroupsRouteImport } from './routes/settings/groups'
+import { Route as SettingsOauthResourcesRouteImport } from './routes/settings/oauth-resources'
 import { Route as SettingsSecurityRouteImport } from './routes/settings/security'
 import { Route as SettingsTwoFactorAuthenticationRouteImport } from './routes/settings/two-factor-authentication'
 import { Route as SettingsUsersRouteImport } from './routes/settings/users'
@@ -122,6 +123,11 @@ const SettingsGroupsRoute = SettingsGroupsRouteImport.update({
   path: '/groups',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsOauthResourcesRoute = SettingsOauthResourcesRouteImport.update({
+  id: '/oauth-resources',
+  path: '/oauth-resources',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsSecurityRoute = SettingsSecurityRouteImport.update({
   id: '/security',
   path: '/security',
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/revoke/reset-password': typeof RevokeResetPasswordRoute
   '/settings/external-identity': typeof SettingsExternalIdentityRoute
   '/settings/groups': typeof SettingsGroupsRoute
+  '/settings/oauth-resources': typeof SettingsOauthResourcesRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/two-factor-authentication': typeof SettingsTwoFactorAuthenticationRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -219,6 +226,7 @@ export interface FileRoutesByTo {
   '/revoke/reset-password': typeof RevokeResetPasswordRoute
   '/settings/external-identity': typeof SettingsExternalIdentityRoute
   '/settings/groups': typeof SettingsGroupsRoute
+  '/settings/oauth-resources': typeof SettingsOauthResourcesRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/two-factor-authentication': typeof SettingsTwoFactorAuthenticationRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -249,6 +257,7 @@ export interface FileRoutesById {
   '/revoke/reset-password': typeof RevokeResetPasswordRoute
   '/settings/external-identity': typeof SettingsExternalIdentityRoute
   '/settings/groups': typeof SettingsGroupsRoute
+  '/settings/oauth-resources': typeof SettingsOauthResourcesRoute
   '/settings/security': typeof SettingsSecurityRoute
   '/settings/two-factor-authentication': typeof SettingsTwoFactorAuthenticationRoute
   '/settings/users': typeof SettingsUsersRoute
@@ -280,6 +289,7 @@ export interface FileRouteTypes {
     | '/revoke/reset-password'
     | '/settings/external-identity'
     | '/settings/groups'
+    | '/settings/oauth-resources'
     | '/settings/security'
     | '/settings/two-factor-authentication'
     | '/settings/users'
@@ -306,6 +316,7 @@ export interface FileRouteTypes {
     | '/revoke/reset-password'
     | '/settings/external-identity'
     | '/settings/groups'
+    | '/settings/oauth-resources'
     | '/settings/security'
     | '/settings/two-factor-authentication'
     | '/settings/users'
@@ -335,6 +346,7 @@ export interface FileRouteTypes {
     | '/revoke/reset-password'
     | '/settings/external-identity'
     | '/settings/groups'
+    | '/settings/oauth-resources'
     | '/settings/security'
     | '/settings/two-factor-authentication'
     | '/settings/users'
@@ -482,6 +494,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsGroupsRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/oauth-resources': {
+      id: '/settings/oauth-resources'
+      path: '/oauth-resources'
+      fullPath: '/settings/oauth-resources'
+      preLoaderRoute: typeof SettingsOauthResourcesRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/security': {
       id: '/settings/security'
       path: '/security'
@@ -609,6 +628,7 @@ const ConsentRouteWithChildren =
 interface SettingsRouteChildren {
   SettingsExternalIdentityRoute: typeof SettingsExternalIdentityRoute
   SettingsGroupsRoute: typeof SettingsGroupsRoute
+  SettingsOauthResourcesRoute: typeof SettingsOauthResourcesRoute
   SettingsSecurityRoute: typeof SettingsSecurityRoute
   SettingsTwoFactorAuthenticationRoute: typeof SettingsTwoFactorAuthenticationRoute
   SettingsUsersRoute: typeof SettingsUsersRoute
@@ -618,6 +638,7 @@ interface SettingsRouteChildren {
 const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsExternalIdentityRoute: SettingsExternalIdentityRoute,
   SettingsGroupsRoute: SettingsGroupsRoute,
+  SettingsOauthResourcesRoute: SettingsOauthResourcesRoute,
   SettingsSecurityRoute: SettingsSecurityRoute,
   SettingsTwoFactorAuthenticationRoute: SettingsTwoFactorAuthenticationRoute,
   SettingsUsersRoute: SettingsUsersRoute,

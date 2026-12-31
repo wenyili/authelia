@@ -6,6 +6,7 @@ package oidc
 
 import (
 	"context"
+	reg "github.com/authelia/authelia/v4/internal/oauthregistry"
 	"net/http"
 	"net/url"
 	"time"
@@ -43,6 +44,7 @@ type OpenIDConnectProvider struct {
 // oauth2.RefreshTokenStorage, oauth2.TokenRevocationStorage, pkce.PKCERequestStorage,
 // openid.OpenIDConnectRequestStorage, and partially implements rfc7523.RFC7523KeyStorage.
 type Store struct {
+	managed *managedClients
 	ClientStore
 
 	provider storage.Provider
@@ -69,6 +71,7 @@ type TokenExchangePolicy struct {
 
 // RegisteredClient represents a registered client.
 type RegisteredClient struct {
+	managedResource      *reg.Resource
 	ID                   string
 	Name                 string
 	ClientSecret         *ClientSecretDigest
@@ -375,16 +378,19 @@ type UserDetailer interface {
 
 // ConsentGetResponseBody schema of the response body of the consent GET endpoint.
 type ConsentGetResponseBody struct {
-	ClientID          string   `json:"client_id"`
-	ClientDescription string   `json:"client_description"`
-	ClientLogoURI     string   `json:"client_logo_uri,omitempty"`
-	Scopes            []string `json:"scopes"`
-	Audience          []string `json:"audience"`
-	Resource          []string `json:"resource"`
-	PreConfiguration  bool     `json:"pre_configuration"`
-	Claims            []string `json:"claims"`
-	EssentialClaims   []string `json:"essential_claims"`
-	RequireLogin      bool     `json:"require_login"`
+	ResourceName      string            `json:"resource_name,omitempty"`
+	ScopeDescriptions map[string]string `json:"scope_descriptions,omitempty"`
+	RedirectHost      string            `json:"redirect_host,omitempty"`
+	ClientID          string            `json:"client_id"`
+	ClientDescription string            `json:"client_description"`
+	ClientLogoURI     string            `json:"client_logo_uri,omitempty"`
+	Scopes            []string          `json:"scopes"`
+	Audience          []string          `json:"audience"`
+	Resource          []string          `json:"resource"`
+	PreConfiguration  bool              `json:"pre_configuration"`
+	Claims            []string          `json:"claims"`
+	EssentialClaims   []string          `json:"essential_claims"`
+	RequireLogin      bool              `json:"require_login"`
 
 	// PreConfigurationLifespan is the number of seconds the consent is remembered for when the user chooses to.
 	PreConfigurationLifespan int64 `json:"pre_configuration_lifespan,omitzero"`

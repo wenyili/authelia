@@ -96,6 +96,9 @@ type Session struct {
 	ClaimRequests         *ClaimsRequests `json:"claim_requests,omitempty"`
 	GrantedClaims         []string        `json:"granted_claims,omitempty"`
 
+	// ResourceVersion binds dynamic grants to the policy the user approved.
+	ResourceVersion int64 `json:"resource_version,omitempty"`
+
 	// GrantedScopes is the scopes the user consented to when the grant was authorized. It is nil for a grant without
 	// a consent and for a grant stored before it was recorded.
 	GrantedScopes []string `json:"granted_scopes"`
@@ -392,6 +395,7 @@ func (s *Session) Clone() oauthelia2.Session {
 		ExcludeNotBeforeClaim: s.ExcludeNotBeforeClaim,
 		AllowedTopLevelClaims: slices.Clone(s.AllowedTopLevelClaims),
 		GrantedClaims:         slices.Clone(s.GrantedClaims),
+		ResourceVersion:       s.ResourceVersion,
 		GrantedScopes:         slices.Clone(s.GrantedScopes),
 		Extra:                 maps.Clone(s.Extra),
 		AuthenticationLevel:   s.AuthenticationLevel,

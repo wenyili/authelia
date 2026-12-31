@@ -35,6 +35,7 @@ var Keys = []string{
 	"administration.elevated_session.reauthentication_lifespan",
 	"administration.elevated_session.require_reauthentication",
 	"administration.elevated_session.require_second_factor",
+	"administration.enable_oauth_resource_management",
 	"administration.enable_user_management",
 	"administration.enabled",
 	"authentication_backend.file.extra_attributes",

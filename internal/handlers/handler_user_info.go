@@ -40,6 +40,7 @@ type UserInfoGETResponseBody struct {
 // UserInfoAdministration describes the administration features available to an administrator. It is a display hint
 // and authorizes nothing. New keys may be added.
 type UserInfoAdministration struct {
+	OAuthResources  bool `json:"oauth_resources,omitzero"`
 	UserManagement  bool `json:"user_management"`
 	GroupManagement bool `json:"group_management"`
 }
@@ -63,6 +64,7 @@ func newUserInfoAdministration(ctx *middlewares.AutheliaCtx, groups []string) *U
 	}
 
 	return &UserInfoAdministration{
+		OAuthResources:  ctx.Configuration.Administration.OAuthResourcesEnabled() && ctx.Configuration.IdentityProviders.OIDC != nil,
 		UserManagement:  ctx.Configuration.Administration.EnableUserManagement,
 		GroupManagement: ctx.Configuration.Administration.EnableUserManagement && authentication.SupportsGroupManagement(ctx.Providers.UserProvider),
 	}

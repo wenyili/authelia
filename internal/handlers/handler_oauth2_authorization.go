@@ -83,7 +83,7 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 
 	ctx.GetLogger().Debugf("Authorization Request with id '%s' on client with id '%s' is being processed", requester.GetID(), clientID)
 
-	if client, err = ctx.Providers.OpenIDConnect.GetRegisteredClient(ctx, clientID); err != nil {
+	if client, err = ctx.Providers.OpenIDConnect.ClientForResource(ctx, clientID, requester.GetRequestedResource(), requester.GetRequestedScopes()); err != nil {
 		if errors.Is(err, oauthelia2.ErrNotFound) || errors.Is(err, oauthelia2.ErrInvalidClient) {
 			ctx.GetLogger().Errorf("Authorization Request with id '%s' on client with id '%s' could not be processed: client was not found", requester.GetID(), clientID)
 		} else {
@@ -95,6 +95,11 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 		return
 	}
 
+	ctx.SetUserValue(managedResourceVersionKey, oidc.ResourceVersion(client))
+	if ctx.Providers.OpenIDConnect.IsManagedClient(clientID) && len(requester.GetRequestedAudience()) != 0 {
+		ctx.Providers.OpenIDConnect.WriteAuthorizeError(ctx, rw, requester, oauthelia2.ErrInvalidTarget)
+		return
+	}
 	policy = client.GetAuthorizationPolicy()
 
 	if !oidc.IsPushedAuthorizedRequest(requester, ctx.Providers.OpenIDConnect.GetPushedAuthorizeRequestURIPrefix(ctx)) {
@@ -164,6 +169,10 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 		return
 	}
 
+	if consent.ResourceVersion != oidc.ResourceVersion(client) {
+		ctx.Providers.OpenIDConnect.WriteAuthorizeError(ctx, rw, requester, oauthelia2.ErrAccessDenied.WithHint("Resource policy changed. Start authorization again."))
+		return
+	}
 	requester.SetRequestedAt(consent.RequestedAt)
 
 	var requests *oidc.ClaimsRequests
@@ -186,6 +195,7 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 
 	session := oidc.NewSessionWithRequester(ctx, issuer, ctx.Providers.OpenIDConnect.Issuer.GetKeyID(ctx, client.GetIDTokenSignedResponseKeyID(), client.GetIDTokenSignedResponseAlg()), details.Username, sid, userSession.AuthenticationMethodRefs.MarshalRFC8176(), extra, userSession.LastAuthenticatedTime(), consent, requester, requests)
 
+	session.ResourceVersion = consent.ResourceVersion
 	session.AuthenticationLevel = userSession.AuthenticationLevel(ctx.Configuration.WebAuthn.EnablePasskey2FA)
 	session.AuthorizationIP = ctx.RemoteIP()
 	session.SetClaimAuthorizedActor(client.GetTokenExchangeMayAct())
@@ -311,7 +321,7 @@ func OAuth2AuthorizationPOST(ctx *middlewares.AutheliaCtx, rw http.ResponseWrite
 
 	clientID := requester.GetClient().GetID()
 
-	if client, err = ctx.Providers.OpenIDConnect.GetRegisteredClient(ctx, clientID); err != nil {
+	if client, err = ctx.Providers.OpenIDConnect.ClientForResource(ctx, clientID, requester.GetRequestedResource(), requester.GetRequestedScopes()); err != nil {
 		ctx.GetLogger().Errorf("Authorization Request with id '%s' on client with id '%s' could not be processed: failed to find client: %s", requester.GetID(), clientID, oauthelia2.ErrorToDebugRFC6749Error(err))
 
 		ctx.Providers.OpenIDConnect.WriteAuthorizeError(ctx, rw, requester, err)
@@ -319,6 +329,10 @@ func OAuth2AuthorizationPOST(ctx *middlewares.AutheliaCtx, rw http.ResponseWrite
 		return
 	}
 
+	if ctx.Providers.OpenIDConnect.IsManagedClient(clientID) {
+		ctx.Providers.OpenIDConnect.WriteAuthorizeError(ctx, rw, requester, oauthelia2.ErrInvalidRequest.WithHint("Use the authorization endpoint for registered clients."))
+		return
+	}
 	prefixPAR := ctx.Providers.OpenIDConnect.GetPushedAuthorizeRequestURIPrefix(ctx)
 
 	if !oidc.IsPushedAuthorizedRequest(requester, prefixPAR) {

@@ -481,6 +481,11 @@ func registerAdminRoutes(r *router.Router, config *schema.Configuration, provide
 	r.PUT("/api/admin/session/elevation", middlewareAdminElevationFinish(handlers.AdminSessionElevationPUT))
 	r.DELETE("/api/admin/session/elevation", middlewareAdminUser(handlers.AdminSessionElevationDELETE))
 
+	if config.Administration.OAuthResourcesEnabled() && providers.OpenIDConnect != nil {
+		r.GET("/api/admin/oauth/resources", middlewareAdminElevated(handlers.OAuthResourcesGET))
+		r.PUT("/api/admin/oauth/resources", middlewareAdminElevated(handlers.OAuthResourcesPUT))
+		r.POST("/api/admin/oauth/clients/{id}/disable", middlewareAdminElevated(handlers.OAuthClientDisablePOST))
+	}
 	if !config.Administration.IsUserManagementEnabled() {
 		return
 	}
@@ -521,6 +526,17 @@ func RegisterOpenIDConnectRoutes(r *router.Router, config *schema.Configuration,
 		middlewares.SecurityHeadersBase, middlewares.SecurityHeadersCSPNoneOpenIDConnect, middlewares.SecurityHeadersNoStore,
 	).Build()
 
+	if config.Administration.OAuthResourcesEnabled() {
+		// Bound failed attempts before parsing metadata or hashing client secrets. The
+		// registry enforces administrator quotas on successful registrations in SQL.
+		limit := middlewares.NewRateLimiter(
+			middlewares.WithRateLimitConfig(config.Server.Endpoints.RateLimits.OpenIDConnectPushedAuthorizationRequest),
+			middlewares.WithRateLimitExemptStatusCodes(fasthttp.StatusCreated),
+			middlewares.WithRateLimitErrorHandler(middlewares.HandlerRateLimitOpenIDConnect),
+			middlewares.WithRateLimitCollector(providers.GarbageCollector),
+		).Middleware()
+		r.POST(oidc.ManagedRegistrationPath, bridge(limit(handlers.OAuthClientRegistrationPOST)))
+	}
 	r.GET(oidc.EndpointPathConsent, middlewares.Wrap(middlewares.NewMetricsRequestOpenIDConnect(providers.Metrics, oidc.EndpointConsent), bridge(handlers.OAuth2ConsentGET)))
 	r.POST(oidc.EndpointPathConsent, middlewares.Wrap(middlewares.NewMetricsRequestOpenIDConnect(providers.Metrics, oidc.EndpointConsent), middlewares.CrossSiteRequestForgery(bridge(middlewares.RequireCSRFToken(handlers.OAuth2ConsentPOST)))))
 

@@ -5,6 +5,7 @@
 import { SecondFactorMethod } from "@models/Methods";
 
 export interface Administration {
+    oauth_resources?: boolean;
     user_management: boolean;
     group_management: boolean;
 }

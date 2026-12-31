@@ -26,6 +26,7 @@ seo:
 administration:
   enabled: false
   admin_group: 'authelia-admin'
+  enable_oauth_resource_management: false
   enable_user_management: false
   elevated_session:
     code_lifespan: '5 minutes'
@@ -52,6 +53,39 @@ Enables administration interface features.
 
 The group that will allow a user to access Authelia administration features. The value must be a valid group name, which
 may only contain letters, numbers, periods, underscores, hyphens, and inner spaces.
+
+### enable_oauth_resource_management
+
+{{< confkey type="boolean" default="false" required="no" >}}
+
+Enable this option together with `administration.enabled` and configure the OIDC issuer and its signing keys. The issuer
+can then start with an empty static client list. Open **Settings → OAuth resources and clients** in an elevated
+administrator session. The registry starts empty with registration closed. Its configuration and client registrations
+are stored in the configured SQL database. The first save binds the registry to the effective issuer URL.
+
+1. Under **Resources**, add the resource HTTPS URI, display name, admission group, authentication level and permissions.
+   Give each scope a name and a description for the consent screen. Enable the resource and save.
+2. Optionally bind a protected HTTPS website or path on a reverse proxy using Authelia authorization. This adds the
+   same group and authentication requirement to the existing access-control rules. A disabled bound resource denies
+   access to its website. Overlapping web bindings are rejected.
+3. Under **Registration**, select the accepted client authentication methods, configure local loopback and/or exact HTTPS
+   callback URLs and the registration limits, then enable registration. Clients discover the endpoint through issuer
+   metadata and register by posting JSON to `/api/oidc/register`. Client secrets are returned once. Closing registration
+   leaves existing client IDs usable. Under **Clients**, administrators can disable an individual dynamic client.
+   Disabled IDs continue to count towards the total registration limit.
+
+Each dynamic authorization requests one exact `resource`, a space-delimited `scope`, and a PKCE S256 challenge.
+The user must satisfy the configured resource policy and explicitly consent. A refresh grant requires the registered
+refresh grant type and user consent to `offline_access`. Updating the admission group, authentication level, scopes,
+display name or enabled state invalidates pending consent and existing refresh grants for that resource. Other resources
+retain their grants. A stored empty sector makes the subject stable across these clients for the same issuer, user and
+persisted subject mapping. Back up the registry and the existing subject mapping together.
+
+The resource server must verify the access token signature using the trusted issuer's discovery `jwks_uri`, enforce an
+allowed signing algorithm, check `typ=at+jwt`, issuer, audience, expiry and applicable time constraints, and require its
+granted scope. Use `(iss, sub)` for local user mapping and apply application ownership checks locally. Tokens last five
+minutes. Local signature verification observes account, policy or client disablement on token expiry, while subsequent
+token requests are checked against the current resource and user policy.
 
 ### enable_user_management
 

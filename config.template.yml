@@ -459,6 +459,9 @@ identity_validation:
   ## permit_unauthenticated_bind option must not be enabled.
   # enable_user_management: false
 
+  ## Manage OAuth resources, user group policies and dynamic client registration in the portal.
+  # enable_oauth_resource_management: false
+
   ## Administrator Elevated Session flow. Adjusts the flow which requires administrators to obtain an elevated session
   ## before they can use the administration features.
   # elevated_session:

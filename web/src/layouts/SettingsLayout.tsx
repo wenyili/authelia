@@ -168,6 +168,13 @@ const navItems: NavItem[] = [
         requireAdministration: "group_management",
         text: "Group Management",
     },
+    {
+        icon: <Link2 className="size-5 text-primary" />,
+        keyname: "oauth-resources",
+        pathname: "/settings/oauth-resources",
+        requireAdministration: "oauth_resources",
+        text: "OAuth resources and clients",
+    },
     { icon: <X className="size-5 text-destructive" />, keyname: "close", pathname: IndexRoute, text: "Close" },
 ];
 

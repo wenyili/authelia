@@ -34,6 +34,9 @@ interface ConsentPostResponseBody {
 export type ConsentAccessMode = "offline" | "online" | "token";
 
 export interface ConsentGetResponseBody {
+    scope_descriptions?: Record<string, string>;
+    resource_name?: string;
+    redirect_host?: string;
     client_id: string;
     client_description: string;
     client_logo_uri?: string;

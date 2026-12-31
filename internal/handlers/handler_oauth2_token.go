@@ -5,6 +5,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -77,6 +78,18 @@ func OAuth2TokenPOST(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter, req *
 		return
 	}
 
+	tokenContext := context.Context(ctx)
+	if ctx.Providers.OpenIDConnect.IsManagedClient(client.GetID()) {
+		if client, err = ctx.Providers.OpenIDConnect.ClientForResource(ctx, client.GetID(), requester.GetRequestedResource(), requester.GetRequestedScopes()); err != nil {
+			ctx.Providers.OpenIDConnect.WriteAccessError(ctx, rw, requester, err)
+			return
+		}
+		if requester.GetSession().(*oidc.Session).ResourceVersion != oidc.ResourceVersion(client) || len(requester.GetRequestedAudience()) != 0 || requester.GetSession().GetSubject() == "" {
+			ctx.Providers.OpenIDConnect.WriteAccessError(ctx, rw, requester, oauthelia2.ErrInvalidGrant)
+			return
+		}
+		tokenContext = oidc.ManagedTokenContext(ctx)
+	}
 	ctx.GetLogger().
 		WithFields(map[string]any{
 			"access_request_id":                       requester.GetID(),
@@ -101,7 +114,7 @@ func OAuth2TokenPOST(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter, req *
 
 	ctx.GetLogger().Tracef("Access Request with id '%s' on client with id '%s' response is being generated for session with type '%T'", requester.GetID(), client.GetID(), requester.GetSession())
 
-	if responder, err = ctx.Providers.OpenIDConnect.NewAccessResponse(ctx, requester); err != nil {
+	if responder, err = ctx.Providers.OpenIDConnect.NewAccessResponse(tokenContext, requester); err != nil {
 		ctx.GetLogger().Errorf("Access Response for Request with id '%s' failed to be created with error: %s", requester.GetID(), oauthelia2.ErrorToDebugRFC6749Error(err))
 
 		ctx.Providers.OpenIDConnect.WriteAccessError(ctx, rw, requester, err)

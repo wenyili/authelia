@@ -390,6 +390,12 @@
           "description": "The Group that will allow a user to access authelia administration features.",
           "default": "authelia-admin"
         },
+        "enable_oauth_resource_management": {
+          "type": "boolean",
+          "title": "Enable OAuth Resource Management",
+          "description": "Enables administrator-managed OAuth resources and dynamic clients.",
+          "default": false
+        },
         "enable_user_management": {
           "type": "boolean",
           "title": "Enable User Management",

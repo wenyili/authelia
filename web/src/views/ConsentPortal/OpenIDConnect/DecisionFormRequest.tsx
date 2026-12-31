@@ -33,7 +33,7 @@ function DecisionFormRequest({ claims, collapsible, onChangeClaims, response }: 
 
     const sections = (
         <CardContent className="flex flex-col gap-5 px-4 py-5">
-            <DecisionFormScopes scopes={response.scopes} headless />
+            <DecisionFormScopes descriptions={response.scope_descriptions} scopes={response.scopes} headless />
             <DecisionFormClaims
                 claims={response.claims}
                 checked={claims}
@@ -59,6 +59,11 @@ function DecisionFormRequest({ claims, collapsible, onChangeClaims, response }: 
                 client_description={response.client_description}
                 client_logo_uri={response.client_logo_uri}
             />
+            {response.resource_name && (
+                <p>
+                    {response.resource_name} · {response.redirect_host}
+                </p>
+            )}
             {empty ? null : (
                 <Card className="gap-0 overflow-hidden py-0">
                     {hasScopes ? (

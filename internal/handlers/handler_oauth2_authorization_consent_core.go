@@ -24,6 +24,8 @@ import (
 	"github.com/authelia/authelia/v4/internal/session"
 )
 
+const managedResourceVersionKey = "oauth.resource.version"
+
 func handleOAuth2AuthorizationConsent(ctx *middlewares.AutheliaCtx, issuer *url.URL, client oidc.Client, policy oidc.ClientAuthorizationPolicy,
 	provider session.Strategy, userSession session.UserSession, details *authentication.UserDetailsExtended,
 	rw http.ResponseWriter, r *http.Request, requester oauthelia2.Requester) (consent *model.OAuth2ConsentSession, handled bool) {
@@ -466,6 +468,8 @@ func handleOAuth2NewUnboundConsentSession(ctx *middlewares.AutheliaCtx, subject 
 	if err != nil {
 		return nil, err
 	}
+
+	consent.ResourceVersion, _ = ctx.UserValue(managedResourceVersionKey).(int64)
 
 	if len(consent.Form) > oauth2RequestFormMaxBytes {
 		return nil, oidc.ErrRequestFormTooLarge

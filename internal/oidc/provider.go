@@ -32,9 +32,16 @@ func NewOpenIDConnectProvider(config *schema.Configuration, store storage.Provid
 
 	issuer := NewIssuer(config.IdentityProviders.OIDC.JSONWebKeys)
 
+	// A registry may start without any static JWT clients. Provision the signing
+	// strategy up front; each client still selects its own access token format.
+	oidcConfig := *config.IdentityProviders.OIDC
+	if config.Administration.OAuthResourcesEnabled() {
+		oidcConfig.Discovery.JWTResponseAccessTokens = true
+	}
+
 	provider = &OpenIDConnectProvider{
 		Issuer: issuer,
-		Config: NewConfig(config.IdentityProviders.OIDC, issuer, templates),
+		Config: NewConfig(&oidcConfig, issuer, templates),
 	}
 
 	provider.MTLS.ConnectionVerified = newMTLSConnectionVerified(config)
@@ -42,6 +49,11 @@ func NewOpenIDConnectProvider(config *schema.Configuration, store storage.Provid
 	provider.IDJAG = idjag
 	provider.Store = NewStore(config, store, provider.Config)
 
+	if config.Administration.OAuthResourcesEnabled() {
+		if err = provider.enableManagedClients(store, config.IdentityProviders.OIDC); err != nil {
+			return nil, err
+		}
+	}
 	provider.Provider = oauthelia2.New(provider.Store, provider.Config)
 
 	provider.LoadHandlers(provider.Store)
