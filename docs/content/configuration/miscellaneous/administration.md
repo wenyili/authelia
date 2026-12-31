@@ -87,6 +87,15 @@ granted scope. Use `(iss, sub)` for local user mapping and apply application own
 minutes. Local signature verification observes account, policy or client disablement on token expiry, while subsequent
 token requests are checked against the current resource and user policy.
 
+#### Upgrading existing resource servers from v4.39.28
+
+A resource server that uses its own static client credentials to introspect tokens issued to another client needs
+`introspection_audience` on the **resource server's** client registration. List the exact audience or resource
+identifiers that the server is responsible for, and confirm that issued tokens carry a matching value. An empty list
+makes this cross-client lookup return `{"active": false}`. This check also applies with OAuth resource management
+disabled. During an upgrade, test the existing introspection call using a token issued to the original calling client.
+See [client introspection audience](../identity-providers/openid-connect/clients.md#introspection_audience).
+
 ### enable_user_management
 
 {{< confkey type="boolean" default="false" required="no" >}}
