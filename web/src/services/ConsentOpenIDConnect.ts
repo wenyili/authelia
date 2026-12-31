@@ -25,6 +25,9 @@ interface ConsentPostResponseBody {
 }
 
 export interface ConsentGetResponseBody {
+    scope_descriptions?: Record<string, string>;
+    resource_name?: string;
+    redirect_host?: string;
     client_id: string;
     client_description: string;
     scopes: string[];

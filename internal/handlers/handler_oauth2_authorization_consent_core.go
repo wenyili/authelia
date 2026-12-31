@@ -278,6 +278,8 @@ func handleOIDCAuthorizationConsentGetRedirectionURL(_ *middlewares.AutheliaCtx,
 	return redirectURL
 }
 
+const managedResourceVersionKey = "oauth.resource.version"
+
 func handleOAuth2NewConsentSession(ctx oidc.Context, subject uuid.UUID, requester oauthelia2.Requester, prefixPAR string) (consent *model.OAuth2ConsentSession, err error) {
 	if oidc.IsPushedAuthorizedRequest(requester, prefixPAR) {
 		form := url.Values{}
@@ -291,5 +293,9 @@ func handleOAuth2NewConsentSession(ctx oidc.Context, subject uuid.UUID, requeste
 		return model.NewOAuth2ConsentSessionWithForm(ctx.GetClock().Now().UTC().Add(time.Minute*10), subject, requester, form)
 	}
 
-	return model.NewOAuth2ConsentSession(ctx.GetClock().Now().UTC().Add(time.Minute*10), subject, requester)
+	consent, err = model.NewOAuth2ConsentSession(ctx.GetClock().Now().UTC().Add(time.Minute*10), subject, requester)
+	if err == nil {
+		consent.ResourceVersion, _ = ctx.Value(managedResourceVersionKey).(int64)
+	}
+	return consent, err
 }

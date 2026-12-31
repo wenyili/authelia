@@ -34,6 +34,7 @@ import (
 // NewConfig returns a new *Config given the identity providers configuration, issuer, and templates provider.
 func NewConfig(config *schema.IdentityProvidersOpenIDConnect, issuer *Issuer, templates *templates.Provider) (c *Config) {
 	c = &Config{
+		JWTScopeField:              jwt.JWTScopeFieldList,
 		GlobalSecret:               []byte(utils.HashSHA256FromString(config.HMACSecret)),
 		SendDebugMessagesToClients: config.EnableClientDebugMessages,
 		MinParameterEntropy:        config.MinimumParameterEntropy,
@@ -565,6 +566,9 @@ func (c *Config) GetSanitationWhiteList(ctx context.Context) (whitelist []string
 
 // GetJWTScopeField returns the JWT scope field.
 func (c *Config) GetJWTScopeField(ctx context.Context) (field jwt.JWTScopeFieldEnum) {
+	if ctx.Value(managedTokenContextKey{}) == true {
+		return jwt.JWTScopeFieldString
+	}
 	if c.JWTScopeField == jwt.JWTScopeFieldUnset {
 		c.JWTScopeField = jwt.JWTScopeFieldList
 	}

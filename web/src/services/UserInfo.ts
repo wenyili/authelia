@@ -10,6 +10,7 @@ import { Get, Post, PostWithOptionalResponse } from "@services/Client";
 export type Method2FA = "mobile_push" | "totp" | "webauthn";
 
 export interface UserInfoPayload {
+    oauth_resources?: boolean;
     display_name: string;
     emails: string[];
     method: Method2FA;

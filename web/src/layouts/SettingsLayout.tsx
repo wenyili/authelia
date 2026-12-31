@@ -21,6 +21,7 @@ import { useRouterNavigate } from "@hooks/RouterNavigate";
 import { cn } from "@utils/Styles";
 
 export interface Props {
+    oauthResources?: boolean;
     children?: ReactNode;
     drawerWidth?: number;
 }
@@ -72,16 +73,18 @@ const SettingsLayout = function (props: Props) {
                         <SheetTitle className="my-4 text-lg font-medium">{translate("Settings")}</SheetTitle>
                         <Separator />
                         <ul className="list-none p-0">
-                            {navItems.map((item) => (
-                                <DrawerNavItem
-                                    key={item.keyname}
-                                    keyname={item.keyname}
-                                    text={translate(item.text)}
-                                    pathname={item.pathname}
-                                    icon={item.icon}
-                                    onNavigate={() => setDrawerOpen(false)}
-                                />
-                            ))}
+                            {navItems
+                                .filter((item) => item.keyname !== "oauth" || props.oauthResources)
+                                .map((item) => (
+                                    <DrawerNavItem
+                                        key={item.keyname}
+                                        keyname={item.keyname}
+                                        text={translate(item.text)}
+                                        pathname={item.pathname}
+                                        icon={item.icon}
+                                        onNavigate={() => setDrawerOpen(false)}
+                                    />
+                                ))}
                         </ul>
                     </div>
                 </SheetContent>
@@ -117,6 +120,7 @@ const navItems: NavItem[] = [
         pathname: `${SettingsRoute}${SettingsTwoFactorAuthenticationSubRoute}`,
         text: "Two-Factor Authentication",
     },
+    { keyname: "oauth", pathname: SettingsRoute + "/oauth-resources", text: "OAuth resources and clients" },
     { icon: <X className="size-5 text-destructive" />, keyname: "close", pathname: IndexRoute, text: "Close" },
 ];
 

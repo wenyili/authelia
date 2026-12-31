@@ -271,10 +271,11 @@ func (s *OAuth2ConsentPreConfig) CanConsentAt(now time.Time) bool {
 
 // OAuth2ConsentSession stores information about an OAuth2.0 Consent.
 type OAuth2ConsentSession struct {
-	ID          int           `db:"id"`
-	ChallengeID uuid.UUID     `db:"challenge_id"`
-	ClientID    string        `db:"client_id"`
-	Subject     uuid.NullUUID `db:"subject"`
+	ResourceVersion int64         `db:"resource_version"`
+	ID              int           `db:"id"`
+	ChallengeID     uuid.UUID     `db:"challenge_id"`
+	ClientID        string        `db:"client_id"`
+	Subject         uuid.NullUUID `db:"subject"`
 
 	Authorized bool `db:"authorized"`
 	Granted    bool `db:"granted"`

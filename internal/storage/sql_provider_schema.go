@@ -214,6 +214,16 @@ func (p *SQLProvider) SchemaMigrate(ctx context.Context, up bool, version int) (
 		}
 	}
 
+	// Version 30 is fork-specific. Refuse an upstream database at that version before running a migration.
+	if currentVersion == 30 {
+		var revision int64
+		if err = conn.GetContext(ctx, &revision, "SELECT revision FROM oauth_resource_settings WHERE id=1"); err != nil {
+			if tx != nil {
+				_ = tx.Rollback()
+			}
+			return fmt.Errorf("database at version 30 does not contain the OAuth registry migration: %w", err)
+		}
+	}
 	if err = schemaMigrateChecks(p.name, up, version, currentVersion); err != nil {
 		if tx != nil {
 			_ = tx.Rollback()

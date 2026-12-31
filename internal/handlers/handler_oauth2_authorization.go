@@ -6,6 +6,7 @@ package handlers
 
 import (
 	"errors"
+	"github.com/authelia/authelia/v4/internal/authorization"
 	"net/http"
 	"net/url"
 
@@ -72,7 +73,7 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 
 	ctx.GetLogger().Debugf("Authorization Request with id '%s' on client with id '%s' is being processed", requester.GetID(), clientID)
 
-	if client, err = ctx.Providers.OpenIDConnect.GetRegisteredClient(ctx, clientID); err != nil {
+	if client, err = ctx.Providers.OpenIDConnect.ClientForResource(ctx, clientID, requester.GetRequestedResource(), requester.GetRequestedScopes()); err != nil {
 		if errors.Is(err, oauthelia2.ErrNotFound) || errors.Is(err, oauthelia2.ErrInvalidClient) {
 			ctx.GetLogger().Errorf("Authorization Request with id '%s' on client with id '%s' could not be processed: client was not found", requester.GetID(), clientID)
 		} else {
@@ -84,6 +85,11 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 		return
 	}
 
+	ctx.SetUserValue(managedResourceVersionKey, oidc.ResourceVersion(client))
+	if ctx.Providers.OpenIDConnect.IsManagedClient(clientID) && len(requester.GetRequestedAudience()) != 0 {
+		ctx.Providers.OpenIDConnect.WriteAuthorizeError(ctx, rw, requester, oauthelia2.ErrInvalidTarget)
+		return
+	}
 	policy = client.GetAuthorizationPolicy()
 
 	if !oidc.IsPushedAuthorizedRequest(requester, ctx.Providers.OpenIDConnect.GetPushedAuthorizeRequestURIPrefix(ctx)) {
@@ -131,6 +137,10 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 		return
 	}
 
+	if consent.ResourceVersion != oidc.ResourceVersion(client) {
+		ctx.Providers.OpenIDConnect.WriteAuthorizeError(ctx, rw, requester, oauthelia2.ErrAccessDenied)
+		return
+	}
 	requester.SetRequestedAt(consent.RequestedAt)
 
 	var details *authentication.UserDetailsExtended
@@ -155,6 +165,15 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 
 	session := oidc.NewSessionWithRequester(ctx, issuer, ctx.Providers.OpenIDConnect.Issuer.GetKeyID(ctx, client.GetIDTokenSignedResponseKeyID(), client.GetIDTokenSignedResponseAlg()), details.Username, userSession.AuthenticationMethodRefs.MarshalRFC8176(), extra, userSession.LastAuthenticatedTime(), consent, requester, requests)
 
+	session.ResourceVersion = consent.ResourceVersion
+	if ctx.Providers.OpenIDConnect.IsManagedClient(clientID) {
+		session.ManagedResourceURI = consent.RequestedResource[0]
+		session.ManagedLevel = int(userSession.AuthenticationLevel(ctx.Configuration.WebAuthn.EnablePasskey2FA))
+		if !client.IsAuthenticationLevelSufficient(userSession.AuthenticationLevel(ctx.Configuration.WebAuthn.EnablePasskey2FA), authorization.Subject{Username: details.Username, Groups: details.Groups}) {
+			ctx.Providers.OpenIDConnect.WriteAuthorizeError(ctx, rw, requester, oauthelia2.ErrAccessDenied)
+			return
+		}
+	}
 	if client.GetClaimsStrategy().MergeAccessTokenAudienceWithIDTokenAudience() {
 		session.Claims.Audience = append([]string{clientID}, oauthelia2.JoinGrantedAudienceAndResource(requester.GetGrantedAudience(), requester.GetGrantedResource())...)
 	}

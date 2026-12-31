@@ -5,6 +5,7 @@
 import { SecondFactorMethod } from "@models/Methods";
 
 export interface UserInfo {
+    oauth_resources?: boolean;
     display_name: string;
     emails: string[];
     method: SecondFactorMethod;

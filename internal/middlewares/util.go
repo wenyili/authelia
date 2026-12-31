@@ -6,6 +6,7 @@ package middlewares
 
 import (
 	"crypto/x509"
+	"errors"
 
 	"github.com/valyala/fasthttp"
 
@@ -73,6 +74,9 @@ func NewProviders(config *schema.Configuration, caCertPool *x509.CertPool) (prov
 
 	providers.OpenIDConnect = oidc.NewOpenIDConnectProvider(config, providers.StorageProvider, providers.Templates)
 
+	if config.IdentityProviders.OIDC != nil && providers.OpenIDConnect == nil {
+		errs = append(errs, errors.New("failed to initialize the configured OIDC provider"))
+	}
 	if config.Telemetry.Metrics.Enabled {
 		if providers.Metrics, err = metrics.NewPrometheus(); err != nil {
 			errs = append(errs, err)

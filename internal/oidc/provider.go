@@ -6,6 +6,7 @@ package oidc
 
 import (
 	"fmt"
+	"github.com/authelia/authelia/v4/internal/logging"
 	"net/http"
 
 	oauthelia2 "authelia.com/provider/oauth2"
@@ -23,12 +24,23 @@ func NewOpenIDConnectProvider(config *schema.Configuration, store storage.Provid
 
 	issuer := NewIssuer(config.IdentityProviders.OIDC.JSONWebKeys)
 
+	oidcConfig := *config.IdentityProviders.OIDC
+	if config.Administration.OAuthResourcesEnabled() {
+		oidcConfig.Discovery.JWTResponseAccessTokens = true
+	}
 	provider = &OpenIDConnectProvider{
 		Store:  NewStore(config, store),
 		Issuer: issuer,
-		Config: NewConfig(config.IdentityProviders.OIDC, issuer, templates),
+		Config: NewConfig(&oidcConfig, issuer, templates),
 	}
 
+	provider.Store.config = provider.Config
+	if config.Administration.OAuthResourcesEnabled() {
+		if err := provider.enableManagedClients(store, &oidcConfig); err != nil {
+			logging.Logger().WithError(err).Error("Initializing OAuth resource management")
+			return nil
+		}
+	}
 	provider.Provider = oauthelia2.New(provider.Store, provider.Config)
 
 	provider.LoadHandlers(provider.Store)

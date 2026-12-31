@@ -201,3 +201,9 @@ const (
 	AddressSchemeSUBMISSIONS    = "submissions"
 	AddressSchemeFileDescriptor = "fd"
 )
+
+const (
+	ElevatedSessionReauthenticationPassword     = "password"
+	ElevatedSessionReauthenticationSecondFactor = "second_factor"
+	ElevatedSessionReauthenticationAny          = "any"
+)

@@ -17,7 +17,8 @@ import (
 const (
 	// OTCIntentUserSessionElevation is the intent value for a one-time code indicating it's used for user session
 	// elevation.
-	OTCIntentUserSessionElevation = "use"
+	OTCIntentAdminSessionElevation = "ase"
+	OTCIntentUserSessionElevation  = "use"
 )
 
 // NewOneTimeCode returns a new OneTimeCode.

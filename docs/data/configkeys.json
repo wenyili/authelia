@@ -5,6 +5,51 @@
     "env": "AUTHELIA_ACCESS_CONTROL_DEFAULT_POLICY"
   },
   {
+    "path": "administration.admin_group",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ADMIN_GROUP"
+  },
+  {
+    "path": "administration.elevated_session.characters",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ELEVATED_SESSION_CHARACTERS"
+  },
+  {
+    "path": "administration.elevated_session.code_lifespan",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ELEVATED_SESSION_CODE_LIFESPAN"
+  },
+  {
+    "path": "administration.elevated_session.elevation_lifespan",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ELEVATED_SESSION_ELEVATION_LIFESPAN"
+  },
+  {
+    "path": "administration.elevated_session.reauthentication_lifespan",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ELEVATED_SESSION_REAUTHENTICATION_LIFESPAN"
+  },
+  {
+    "path": "administration.elevated_session.require_reauthentication",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ELEVATED_SESSION_REQUIRE_REAUTHENTICATION"
+  },
+  {
+    "path": "administration.elevated_session.require_second_factor",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ELEVATED_SESSION_REQUIRE_SECOND_FACTOR"
+  },
+  {
+    "path": "administration.enable_oauth_resource_management",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ENABLE_OAUTH_RESOURCE_MANAGEMENT"
+  },
+  {
+    "path": "administration.enabled",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_ENABLED"
+  },
+  {
     "path": "authentication_backend.file.password.algorithm",
     "secret": false,
     "env": "AUTHELIA_AUTHENTICATION_BACKEND_FILE_PASSWORD_ALGORITHM"

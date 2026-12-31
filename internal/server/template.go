@@ -227,6 +227,7 @@ func NewTemplatedFileOptions(config *schema.Configuration) (opts *TemplatedFileO
 		PrivacyPolicyAccept:     strFalse,
 		Session:                 "",
 		Theme:                   config.Theme,
+		EndpointsOAuthResources: config.Administration.OAuthResourcesEnabled() && config.IdentityProviders.OIDC != nil,
 		EndpointsPasswordReset:  !config.AuthenticationBackend.PasswordReset.Disable && config.AuthenticationBackend.PasswordReset.CustomURL.String() == "",
 		EndpointsPasswordChange: !config.AuthenticationBackend.PasswordChange.Disable,
 		EndpointsWebAuthn:       !config.WebAuthn.Disable,
@@ -263,6 +264,7 @@ type TemplatedFileOptions struct {
 	Session                string
 	Theme                  string
 
+	EndpointsOAuthResources bool
 	EndpointsPasswordReset  bool
 	EndpointsPasswordChange bool
 	EndpointsWebAuthn       bool
@@ -328,6 +330,7 @@ func (options *TemplatedFileOptions) OpenAPIData(base, baseURL, domain, nonce st
 		Domain:         domain,
 		CSPNonce:       nonce,
 		Session:        options.Session,
+		OAuthResources: options.EndpointsOAuthResources,
 		PasswordReset:  options.EndpointsPasswordReset,
 		PasswordChange: options.EndpointsPasswordChange,
 		WebAuthn:       options.EndpointsWebAuthn,
@@ -366,6 +369,7 @@ type TemplatedFileOpenAPIData struct {
 	CSPNonce       string
 	Session        string
 	PasswordReset  bool
+	OAuthResources bool
 	PasswordChange bool
 	WebAuthn       bool
 	Passkeys       bool

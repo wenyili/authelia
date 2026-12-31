@@ -219,7 +219,7 @@ func handleFlowResponseOpenIDConnectNoSubflow(ctx *middlewares.AutheliaCtx, user
 		return
 	}
 
-	if client, err = ctx.Providers.OpenIDConnect.GetRegisteredClient(ctx, consent.ClientID); err != nil {
+	if client, err = ctx.Providers.OpenIDConnect.ClientForResource(ctx, consent.ClientID, consent.RequestedResource, consent.RequestedScopes); err != nil {
 		ctx.SetJSONError(messageAuthenticationFailed)
 
 		ctx.GetLogger().

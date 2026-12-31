@@ -33,6 +33,13 @@
 ## Options are totp, webauthn, mobile_push.
 # default_2fa_method: ''
 
+## Optional OAuth resource administration. Configure resources and callback policy in the portal.
+# administration:
+#   enabled: false
+#   enable_oauth_resource_management: false
+#   admin_group: authelia-admin
+
+
 ##
 ## Server Configuration
 ##

@@ -5,7 +5,9 @@
 package configuration
 
 var defaults = map[string]any{
-	"regulation.max_retries": 3,
+	"administration.elevated_session.require_second_factor":                           true,
+	"administration.elevated_session.characters":                                      8,
+	"regulation.max_retries":                                                          3,
 	"server.endpoints.rate_limits.openid_connect_introspection.enable":                true,
 	"server.endpoints.rate_limits.openid_connect_pushed_authorization_request.enable": true,
 	"server.endpoints.rate_limits.openid_connect_revocation.enable":                   true,

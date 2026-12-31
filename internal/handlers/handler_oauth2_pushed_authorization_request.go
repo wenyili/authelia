@@ -48,6 +48,10 @@ func OAuth2PushedAuthorizationRequest(ctx *middlewares.AutheliaCtx, rw http.Resp
 
 	clientID := requester.GetClient().GetID()
 
+	if ctx.Providers.OpenIDConnect.IsManagedClient(clientID) {
+		ctx.Providers.OpenIDConnect.WritePushedAuthorizeError(ctx, rw, requester, oauthelia2.ErrInvalidRequest)
+		return
+	}
 	if client, err = ctx.Providers.OpenIDConnect.GetRegisteredClient(ctx, clientID); err != nil {
 		if errors.Is(err, oauthelia2.ErrNotFound) {
 			ctx.GetLogger().Errorf("Pushed Authorization Request with id '%s' on client with id '%s' could not be processed: client was not found", requester.GetID(), clientID)

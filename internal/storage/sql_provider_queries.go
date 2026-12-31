@@ -113,7 +113,7 @@ const (
 	queryFmtRevokeOTC = `
 		UPDATE %s
 		SET revoked = ?, revoked_ip = ?
-		WHERE public_id = ? AND consumed IS NULL AND revoked IS NULL;`
+		WHERE public_id = ? AND (consumed IS NULL OR intent = 'ase') AND revoked IS NULL;`
 
 	queryFmtSelectOTCEncryptedData = `
 		SELECT id, signature, code
@@ -451,14 +451,14 @@ const (
 
 	queryFmtSelectOAuth2ConsentSessionByChallengeID = `
 		SELECT id, challenge_id, client_id, subject, authorized, granted, requested_at, expires_at, responded_at,
-		form_data, requested_scopes, granted_scopes, requested_audience, granted_audience, requested_resource, granted_resource, granted_claims, preconfiguration
+		form_data, requested_scopes, granted_scopes, requested_audience, granted_audience, requested_resource, granted_resource, granted_claims, preconfiguration, resource_version
 		FROM %s
 		WHERE challenge_id = ?;`
 
 	queryFmtInsertOAuth2ConsentSession = `
 		INSERT INTO %s (challenge_id, client_id, subject, authorized, granted, requested_at, expires_at, responded_at,
-		form_data, requested_scopes, granted_scopes, requested_audience, granted_audience, requested_resource, granted_resource, granted_claims, preconfiguration)
-		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`
+		form_data, requested_scopes, granted_scopes, requested_audience, granted_audience, requested_resource, granted_resource, granted_claims, preconfiguration, resource_version)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`
 
 	queryFmtUpdateOAuth2ConsentSessionResponseByID = `
 		UPDATE %s

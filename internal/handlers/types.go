@@ -230,3 +230,20 @@ type handlerAuthorizationConsent func(
 	userSession session.UserSession, subject uuid.UUID,
 	rw http.ResponseWriter, r *http.Request,
 	requester oauthelia2.Requester) (consent *model.OAuth2ConsentSession, handled bool)
+
+type bodyGETAdminSessionElevation struct {
+	Elevated                bool     `json:"elevated"`
+	Expires                 int      `json:"expires"`
+	SecondFactor            bool     `json:"second_factor"`
+	HasSecondFactor         bool     `json:"has_second_factor"`
+	RequireReauthentication bool     `json:"require_reauthentication"`
+	ReauthenticationMethods []string `json:"reauthentication_methods"`
+}
+
+type bodyPOSTAdminSessionElevation struct {
+	DeleteID string `json:"delete_id"`
+}
+
+type bodyPUTAdminSessionElevation struct {
+	OneTimeCode string `json:"otc"`
+}

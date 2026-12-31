@@ -44,6 +44,9 @@ func WellKnownOpenIDConfigurationGET(ctx *middlewares.AutheliaCtx) {
 		OpenIDConnectWellKnownConfiguration: ctx.Providers.OpenIDConnect.GetOpenIDConnectWellKnownConfiguration(issuer.String()),
 	}
 
+	if !applyManagedDiscovery(ctx, &metadata.OAuth2WellKnownConfiguration) {
+		return
+	}
 	headers := &jwt.Headers{}
 
 	if ctx.Configuration.IdentityProviders.OIDC.DiscoverySignedResponseKeyID != "" {

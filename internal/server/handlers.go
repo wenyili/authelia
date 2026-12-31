@@ -215,6 +215,24 @@ func handlerMain(config *schema.Configuration, providers middlewares.Providers) 
 		WithPostMiddlewares(middlewares.RequireElevated).
 		Build()
 
+	if config.Administration.OAuthResourcesEnabled() && providers.OpenIDConnect != nil {
+		admin := func(h middlewares.RequestHandler) fasthttp.RequestHandler {
+			return middleware1FA(middlewares.RequireAdminOrigin(middlewares.RequireAdminUser(h)))
+		}
+		elevated := func(h middlewares.RequestHandler) fasthttp.RequestHandler {
+			return admin(middlewares.RequireAdminElevated(h))
+		}
+		limit := func(c schema.ServerEndpointRateLimit) func(middlewares.RequestHandler) middlewares.RequestHandler {
+			return middlewares.NewRateLimiter(middlewares.WithRateLimitConfig(c), middlewares.WithRateLimitCollector(providers.GarbageCollector)).Middleware()
+		}
+		r.GET("/api/admin/session/elevation", admin(handlers.AdminSessionElevationGET))
+		r.POST("/api/admin/session/elevation", admin(limit(config.Server.Endpoints.RateLimits.SessionElevationStart)(handlers.AdminSessionElevationPOST)))
+		r.PUT("/api/admin/session/elevation", admin(limit(config.Server.Endpoints.RateLimits.SessionElevationFinish)(handlers.AdminSessionElevationPUT)))
+		r.DELETE("/api/admin/session/elevation", admin(handlers.AdminSessionElevationDELETE))
+		r.GET("/api/admin/oauth/resources", elevated(handlers.OAuthResourcesGET))
+		r.PUT("/api/admin/oauth/resources", elevated(handlers.OAuthResourcesPUT))
+		r.POST("/api/admin/oauth/clients/{id}/disable", elevated(handlers.OAuthClientDisablePOST))
+	}
 	r.HEAD("/api/health", middlewareAPI(handlers.HealthGET))
 	r.GET("/api/health", middlewareAPI(handlers.HealthGET))
 
@@ -453,6 +471,9 @@ func RegisterOpenIDConnectRoutes(r *router.Router, config *schema.Configuration,
 		middlewares.WithRateLimitCollector(providers.GarbageCollector),
 	).Middleware()
 
+	if config.Administration.OAuthResourcesEnabled() {
+		r.POST(oidc.ManagedRegistrationPath, bridge(rateLimitPAR(handlers.OAuthClientRegistrationPOST)))
+	}
 	r.OPTIONS(oidc.EndpointPathPushedAuthorizationRequest, policyCORSPAR.HandleOnlyOPTIONS)
 	r.POST(oidc.EndpointPathPushedAuthorizationRequest, middlewares.Wrap(middlewares.NewMetricsRequestOpenIDConnect(providers.Metrics, oidc.EndpointPushedAuthorizationRequest), policyCORSPAR.Middleware(bridge(rateLimitPAR(middlewares.NewHTTPToAutheliaHandlerAdaptor(handlers.OAuth2PushedAuthorizationRequest))))))
 

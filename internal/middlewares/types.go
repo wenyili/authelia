@@ -175,3 +175,10 @@ type ElevatedForbiddenResponse struct {
 	FirstFactor  bool `json:"first_factor"`
 	SecondFactor bool `json:"second_factor"`
 }
+
+type AdminElevatedForbiddenResponse struct {
+	AdminElevation   bool `json:"admin_elevation"`
+	FirstFactor      bool `json:"first_factor"`
+	SecondFactor     bool `json:"second_factor"`
+	Reauthentication bool `json:"reauthentication"`
+}

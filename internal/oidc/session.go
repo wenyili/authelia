@@ -64,6 +64,9 @@ type AccessTokenSession struct {
 
 // Session holds OpenID Connect 1.0 Session information.
 type Session struct {
+	ManagedResourceURI     string `json:"managed_resource_uri,omitempty"`
+	ResourceVersion        int64  `json:"resource_version,omitempty"`
+	ManagedLevel           int    `json:"managed_level,omitempty"`
 	*openid.DefaultSession `json:"id_token"`
 
 	AccessToken *AccessTokenSession `json:"-"`
@@ -279,6 +282,9 @@ func (s *Session) Clone() oauthelia2.Session {
 	}
 
 	clone := &Session{
+		ResourceVersion:       s.ResourceVersion,
+		ManagedResourceURI:    s.ManagedResourceURI,
+		ManagedLevel:          s.ManagedLevel,
 		ChallengeID:           s.ChallengeID,
 		ClientID:              s.ClientID,
 		ClientCredentials:     s.ClientCredentials,

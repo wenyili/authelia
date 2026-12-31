@@ -89,13 +89,14 @@ func TestUserSession_SetFactors(t *testing.T) {
 				session.SetTwoFactorDuo(time.Unix(20000, 0))
 			},
 			&UserSession{
-				Username:                   "john",
-				Groups:                     []string{"abc", "123"},
-				Emails:                     []string{"john@example.com"},
-				KeepMeLoggedIn:             true,
-				LastActivity:               20000,
-				FirstFactorAuthnTimestamp:  10000,
-				SecondFactorAuthnTimestamp: 20000,
+				Username:                             "john",
+				Groups:                               []string{"abc", "123"},
+				Emails:                               []string{"john@example.com"},
+				KeepMeLoggedIn:                       true,
+				LastActivity:                         20000,
+				FirstFactorAuthnTimestamp:            10000,
+				SecondFactorAuthnTimestamp:           20000,
+				SecondFactorPossessionAuthnTimestamp: 20000,
 				AuthenticationMethodRefs: authorization.AuthenticationMethodsReferences{
 					KnowledgeBasedAuthentication: true,
 					UsernameAndPassword:          true,

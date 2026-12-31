@@ -71,6 +71,7 @@ func ValidateConfiguration(config *schema.Configuration, validator *schema.Struc
 
 	ValidateNotifier(&config.Notifier, validator)
 
+	validateOAuthAdministration(config, validator)
 	ValidateIdentityProviders(ctx, config, validator)
 
 	ValidateNTP(config, validator)

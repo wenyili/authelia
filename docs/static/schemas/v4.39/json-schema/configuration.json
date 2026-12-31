@@ -320,7 +320,7 @@
     },
     "AddressTCP": {
       "type": "string",
-      "pattern": "^((tcp[46]?:\\/\\/)?([^:\\/]*(:\\d+)|[^:\\/]+(:\\d+)?)(\\/.*)?|unix:\\/\\/\\/[^?\\n]+(\\?(umask=[0-7]{3,4}|path=[a-z]+)(\u0026(umask=[0-7]{3,4}|path=[a-zA-Z0-9.~_-]+))?)?)$",
+      "pattern": "^((tcp[46]?:\\/\\/)?([^:\\/]*(:\\d+)|[^:\\/]+(:\\d+)?)(\\/.*)?|unix:\\/\\/\\/[^?\\n]+(\\?(umask=[0-7]{3,4}|path=[a-z]+)(&(umask=[0-7]{3,4}|path=[a-zA-Z0-9.~_-]+))?)?)$",
       "format": "uri"
     },
     "AddressUDP": {
@@ -1200,6 +1200,11 @@
           "title": "The default redirection URL",
           "description": "Deprecated: Use the session cookies option with the same name instead.",
           "deprecated": true
+        },
+        "administration": {
+          "$ref": "#/$defs/Administration",
+          "title": "Administration",
+          "description": "Administration Configuration"
         }
       },
       "additionalProperties": false,
@@ -3091,7 +3096,7 @@
             },
             {
               "type": "string",
-              "pattern": "^[^\u003c]+\\s\\\u003c[a-zA-Z0-9._~!#$%\u0026'*/=?^{|}+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z0-9-]+\\\u003e$"
+              "pattern": "^[^<]+\\s\\<[a-zA-Z0-9._~!#$%&'*/=?^{|}+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z0-9-]+\\>$"
             }
           ],
           "title": "Sender",
@@ -3111,7 +3116,7 @@
             },
             {
               "type": "string",
-              "pattern": "^[^\u003c]+\\s\\\u003c[a-zA-Z0-9._~!#$%\u0026'*/=?^{|}+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z0-9-]+\\\u003e$"
+              "pattern": "^[^<]+\\s\\<[a-zA-Z0-9._~!#$%&'*/=?^{|}+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z0-9-]+\\>$"
             }
           ],
           "title": "Startup Check Address",
@@ -4704,6 +4709,110 @@
     "X509CertificateChain": {
       "type": "string",
       "pattern": "^(-{5}BEGIN CERTIFICATE-{5}\\n([a-zA-Z0-9\\/+]{1,64}\\n)+([a-zA-Z0-9\\/+]{1,64}[=]{0,2})\\n-{5}END CERTIFICATE-{5}\\n?)+$"
+    },
+    "Administration": {
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "Enabled",
+          "description": "Enables administration interface features.",
+          "default": false
+        },
+        "admin_group": {
+          "type": "string",
+          "title": "Admin Group",
+          "description": "The Group that will allow a user to access authelia administration features.",
+          "default": "authelia-admin"
+        },
+        "enable_oauth_resource_management": {
+          "type": "boolean",
+          "title": "Enable OAuth Resource Management",
+          "description": "Enables administrator-managed OAuth resources and dynamic clients.",
+          "default": false
+        },
+        "elevated_session": {
+          "$ref": "#/$defs/AdministrationElevatedSession",
+          "title": "Elevated Session",
+          "description": "Administration options for obtaining an administrator Elevated Session which is required for the administration features."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "Administration represents the administration configuration.",
+      "required": []
+    },
+    "AdministrationElevatedSession": {
+      "properties": {
+        "code_lifespan": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d+\\s*(y|M|w|d|h|m|s|ms|((year|month|week|day|hour|minute|second|millisecond)s?))(\\s*(\\s+and\\s+)?\\d+\\s*(y|M|w|d|h|m|s|ms|((year|month|week|day|hour|minute|second|millisecond)s?)))*$"
+            },
+            {
+              "type": "integer",
+              "description": "The duration in seconds"
+            }
+          ],
+          "title": "Code Lifespan",
+          "description": "The lifespan of the randomly generated administrator One Time Code after which it's considered invalid."
+        },
+        "elevation_lifespan": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d+\\s*(y|M|w|d|h|m|s|ms|((year|month|week|day|hour|minute|second|millisecond)s?))(\\s*(\\s+and\\s+)?\\d+\\s*(y|M|w|d|h|m|s|ms|((year|month|week|day|hour|minute|second|millisecond)s?)))*$"
+            },
+            {
+              "type": "integer",
+              "description": "The duration in seconds"
+            }
+          ],
+          "title": "Elevation Lifespan",
+          "description": "The lifespan of the administrator elevation after initially validating the One-Time Code before it expires."
+        },
+        "characters": {
+          "type": "integer",
+          "maximum": 12,
+          "minimum": 6,
+          "title": "OTP Characters",
+          "description": "Number of characters in the generated administrator OTP codes.",
+          "default": 8
+        },
+        "require_second_factor": {
+          "type": "boolean",
+          "title": "Require Second Factor",
+          "description": "Requires the administrator use a second factor to obtain and use an administrator elevated session.",
+          "default": true
+        },
+        "require_reauthentication": {
+          "type": "string",
+          "enum": [
+            "password",
+            "second_factor",
+            "any"
+          ],
+          "title": "Require Reauthentication",
+          "description": "Requires the administrator has recently authenticated using the specified method before an administrator elevated session can be obtained or used. When not configured it defaults to second_factor if require_second_factor is enabled and a second factor method is enabled, otherwise it defaults to password."
+        },
+        "reauthentication_lifespan": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d+\\s*(y|M|w|d|h|m|s|ms|((year|month|week|day|hour|minute|second|millisecond)s?))(\\s*(\\s+and\\s+)?\\d+\\s*(y|M|w|d|h|m|s|ms|((year|month|week|day|hour|minute|second|millisecond)s?)))*$"
+            },
+            {
+              "type": "integer",
+              "description": "The duration in seconds"
+            }
+          ],
+          "title": "Reauthentication Lifespan",
+          "description": "The duration after an authentication during which it satisfies the administrator reauthentication requirement. When not configured it defaults to the elevation_lifespan value, and it must not be lower than the elevation_lifespan value."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "description": "AdministrationElevatedSession represents the tunable aspects of the administrator elevated session."
     }
   }
 }

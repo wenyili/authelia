@@ -10,6 +10,7 @@ import (
 
 // UserInfo represents the user information required by the web UI.
 type UserInfo struct {
+	OAuthResources bool `db:"-" json:"oauth_resources,omitempty"`
 	// The users display name.
 	DisplayName string `db:"-" json:"display_name"`
 

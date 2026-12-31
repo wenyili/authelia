@@ -27,6 +27,8 @@ func TestNewConfiguration(t *testing.T) {
 			name:  "ShouldHandleWebAuthn",
 			paths: []string{"../../internal/configuration/test_resources/config.webauthn.yml"},
 			keys: []string{
+				"administration.elevated_session.characters",
+				"administration.elevated_session.require_second_factor",
 				"regulation.max_retries",
 				"server.endpoints.rate_limits.openid_connect_introspection.enable",
 				"server.endpoints.rate_limits.openid_connect_pushed_authorization_request.enable",
@@ -70,6 +72,8 @@ func TestNewConfiguration(t *testing.T) {
 				"access_control.rules[].policy",
 				"access_control.rules[].resources",
 				"access_control.rules[].subject",
+				"administration.elevated_session.characters",
+				"administration.elevated_session.require_second_factor",
 				"authentication_backend.ldap.additional_groups_dn",
 				"authentication_backend.ldap.additional_users_dn",
 				"authentication_backend.ldap.address",

@@ -7,6 +7,7 @@ package handlers
 import (
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/valyala/fasthttp"
@@ -77,6 +78,7 @@ func UserInfoPOST(ctx *middlewares.AutheliaCtx) {
 		userInfo.HasDuo = false
 	}
 
+	userInfo.OAuthResources = ctx.Configuration.Administration.OAuthResourcesEnabled() && ctx.Configuration.IdentityProviders.OIDC != nil && slices.Contains(userSession.Groups, ctx.Configuration.Administration.AdminGroup)
 	userInfo.DisplayName = userSession.DisplayName
 
 	err = ctx.SetJSONBody(userInfo)
@@ -108,6 +110,7 @@ func UserInfoGET(ctx *middlewares.AutheliaCtx) {
 		return
 	}
 
+	userInfo.OAuthResources = ctx.Configuration.Administration.OAuthResourcesEnabled() && ctx.Configuration.IdentityProviders.OIDC != nil && slices.Contains(userSession.Groups, ctx.Configuration.Administration.AdminGroup)
 	userInfo.DisplayName = userSession.DisplayName
 
 	// it should be noted that UserInfo only contains info from the database and NOT any info from the authn_backend (email/groups).

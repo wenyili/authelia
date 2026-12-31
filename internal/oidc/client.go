@@ -563,6 +563,17 @@ func (c *RegisteredClient) GetConsentResponseBody(session RequesterFormSession, 
 			}
 		}
 
+		if c.managedResource != nil {
+			body.ResourceName = c.managedResource.Name
+			body.ScopeDescriptions = map[string]string{}
+			for _, scope := range c.managedResource.Scopes {
+				body.ScopeDescriptions[scope.Name] = scope.Description
+			}
+			if u, err := url.Parse(form.Get("redirect_uri")); err == nil {
+				body.RedirectHost = u.Host
+			}
+		}
+
 		if form != nil {
 			if claims, err = NewClaimRequests(form); err == nil {
 				body.Claims, body.EssentialClaims = claims.ToSlices()

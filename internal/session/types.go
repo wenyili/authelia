@@ -33,8 +33,9 @@ type UserSession struct {
 	KeepMeLoggedIn bool
 	LastActivity   int64
 
-	FirstFactorAuthnTimestamp  int64
-	SecondFactorAuthnTimestamp int64
+	FirstFactorAuthnTimestamp            int64
+	SecondFactorAuthnTimestamp           int64
+	SecondFactorPossessionAuthnTimestamp int64 `json:",omitempty"`
 
 	AuthenticationMethodRefs authorization.AuthenticationMethodsReferences
 
@@ -76,7 +77,9 @@ type Identity struct {
 
 // Elevations describes various session elevations.
 type Elevations struct {
-	User *Elevation
+	User         *Elevation
+	Admin        *Elevation
+	AdminBinding string `json:",omitempty"`
 }
 
 // Elevation is an individual elevation.

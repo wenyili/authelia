@@ -14,6 +14,9 @@ vi.mock("react-i18next", () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+vi.mock("@hooks/UserInfo", () => ({ useUserInfoGET: () => [undefined, fetchUserInfo] }));
+const fetchUserInfo = vi.fn();
+
 vi.mock("@hooks/State", () => ({
     useAutheliaState: vi.fn(),
 }));

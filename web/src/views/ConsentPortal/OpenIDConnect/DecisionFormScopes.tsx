@@ -9,10 +9,11 @@ import { formatScope } from "@services/ConsentOpenIDConnect";
 import DecisionFormSection, { DecisionFormSectionItem } from "@views/ConsentPortal/OpenIDConnect/DecisionFormSection";
 
 export interface Props {
+    descriptions?: Record<string, string>;
     scopes?: null | string[];
 }
 
-function DecisionFormScopes({ scopes }: Props) {
+function DecisionFormScopes({ descriptions, scopes }: Props) {
     const { t: translate } = useTranslation(["consent"]);
 
     if (!scopes || scopes.length === 0) {
@@ -26,7 +27,8 @@ function DecisionFormScopes({ scopes }: Props) {
             description={translate("The actions the application will be allowed to perform on your behalf")}
         >
             {scopes.map((scope: string) => {
-                const label = formatScope(translate(`scopes.${scope}`, { nsSeparator: false }), scope);
+                const label =
+                    descriptions?.[scope] ?? formatScope(translate(`scopes.${scope}`, { nsSeparator: false }), scope);
 
                 return (
                     <DecisionFormSectionItem
