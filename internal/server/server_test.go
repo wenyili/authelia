@@ -42,7 +42,6 @@ func TestShouldRaiseErrorWhenClientDoesNotSkipVerify(t *testing.T) {
 
 	tlsServerContext, err := NewTLSServerContext(schema.Configuration{
 		Server: schema.Server{
-			Address: &schema.AddressTCP{Address: schema.NewAddressFromNetworkValues("tcp", "0.0.0.0", 9091)},
 			TLS: schema.ServerTLS{
 				Certificate: certificateContext.Certificates[0].CertFile.Name(),
 				Key:         certificateContext.Certificates[0].KeyFile.Name(),
@@ -71,7 +70,6 @@ func TestShouldServeOverTLSWhenClientDoesSkipVerify(t *testing.T) {
 
 	tlsServerContext, err := NewTLSServerContext(schema.Configuration{
 		Server: schema.Server{
-			Address: schema.DefaultServerConfiguration.Address,
 			TLS: schema.ServerTLS{
 				Certificate: certificateContext.Certificates[0].CertFile.Name(),
 				Key:         certificateContext.Certificates[0].KeyFile.Name(),
@@ -106,7 +104,6 @@ func TestShouldServeOverTLSWhenClientHasProperRootCA(t *testing.T) {
 
 	tlsServerContext, err := NewTLSServerContext(schema.Configuration{
 		Server: schema.Server{
-			Address: schema.DefaultServerConfiguration.Address,
 			TLS: schema.ServerTLS{
 				Certificate: certificateContext.Certificates[0].CertFile.Name(),
 				Key:         certificateContext.Certificates[0].KeyFile.Name(),
@@ -154,7 +151,6 @@ func TestShouldRaiseWhenMutualTLSIsConfiguredAndClientIsNotAuthenticated(t *test
 
 	tlsServerContext, err := NewTLSServerContext(schema.Configuration{
 		Server: schema.Server{
-			Address: schema.DefaultServerConfiguration.Address,
 			TLS: schema.ServerTLS{
 				Certificate:        certificateContext.Certificates[0].CertFile.Name(),
 				Key:                certificateContext.Certificates[0].KeyFile.Name(),
@@ -194,7 +190,6 @@ func TestShouldServeProperlyWhenMutualTLSIsConfiguredAndClientIsAuthenticated(t 
 
 	tlsServerContext, err := NewTLSServerContext(schema.Configuration{
 		Server: schema.Server{
-			Address: schema.DefaultServerConfiguration.Address,
 			TLS: schema.ServerTLS{
 				Certificate:        certificateContext.Certificates[0].CertFile.Name(),
 				Key:                certificateContext.Certificates[0].KeyFile.Name(),
@@ -416,6 +411,7 @@ type TLSServerContext struct {
 
 func NewTLSServerContext(configuration schema.Configuration) (serverContext *TLSServerContext, err error) {
 	serverContext = new(TLSServerContext)
+	configuration.Server.Address = &schema.AddressTCP{Address: schema.NewAddressFromNetworkValues("tcp", "127.0.0.1", 0)}
 
 	providers := middlewares.NewProvidersBasic()
 
