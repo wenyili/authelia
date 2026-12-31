@@ -2,10 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 
 import { useAutheliaState } from "@hooks/State";
+import { useUserInfoGET } from "@hooks/UserInfo";
 import SettingsRouter from "@views/Settings/SettingsRouter";
 
 const mockNavigate = vi.fn();
@@ -14,7 +15,7 @@ vi.mock("react-i18next", () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@hooks/UserInfo", () => ({ useUserInfoGET: () => [undefined, fetchUserInfo] }));
+vi.mock("@hooks/UserInfo", () => ({ useUserInfoGET: vi.fn() }));
 const fetchUserInfo = vi.fn();
 
 vi.mock("@hooks/State", () => ({
@@ -50,6 +51,8 @@ vi.mock("@views/Settings/TwoFactorAuthentication/TwoFactorAuthenticationView", (
 
 beforeEach(() => {
     mockNavigate.mockReset();
+    fetchUserInfo.mockReset();
+    vi.mocked(useUserInfoGET).mockReturnValue([undefined, fetchUserInfo, false, undefined]);
 });
 
 afterEach(() => {
@@ -120,4 +123,45 @@ it("authenticated state does not call navigate", async () => {
         );
     });
     expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+it("shows the status of a direct resource management link while loading and when access is denied", () => {
+    vi.mocked(useAutheliaState).mockReturnValue([
+        { authentication_level: 1, factor_knowledge: true, username: "test" },
+        vi.fn(),
+        false,
+        undefined,
+    ]);
+    const route = () => (
+        <MemoryRouter initialEntries={["/oauth-resources"]}>
+            <SettingsRouter />
+        </MemoryRouter>
+    );
+    const { rerender } = render(route());
+    expect(screen.getByRole("status")).toHaveTextContent("Checking access");
+    vi.mocked(useUserInfoGET).mockReturnValue([undefined, fetchUserInfo, false, new Error("offline")]);
+    rerender(route());
+    expect(screen.getByRole("status")).toHaveTextContent("Could not load account permissions.");
+    const calls = fetchUserInfo.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Reload" }));
+    expect(fetchUserInfo).toHaveBeenCalledTimes(calls + 1);
+    vi.mocked(useUserInfoGET).mockReturnValue([
+        {
+            display_name: "Test",
+            emails: [],
+            has_duo: false,
+            has_totp: false,
+            has_webauthn: false,
+            method: 1,
+            oauth_resources: false,
+        },
+        fetchUserInfo,
+        false,
+        undefined,
+    ]);
+    rerender(route());
+    expect(screen.getByRole("status")).toHaveTextContent(
+        "Your account does not have access to OAuth resource management.",
+    );
+    expect(screen.queryByRole("button", { name: "Reload" })).toBeNull();
 });
