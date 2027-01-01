@@ -6,13 +6,13 @@ package handlers
 
 import (
 	"context"
-	"github.com/authelia/authelia/v4/internal/authentication"
-	"github.com/authelia/authelia/v4/internal/authorization"
 	"net/http"
 	"net/url"
 
 	oauthelia2 "authelia.com/provider/oauth2"
 
+	"github.com/authelia/authelia/v4/internal/authentication"
+	"github.com/authelia/authelia/v4/internal/authorization"
 	"github.com/authelia/authelia/v4/internal/middlewares"
 	"github.com/authelia/authelia/v4/internal/oidc"
 )
@@ -71,6 +71,7 @@ func OAuth2TokenPOST(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter, req *
 		return
 	}
 
+	var details oidc.UserDetailer
 	tokenContext := context.Context(ctx)
 	if ctx.Providers.OpenIDConnect.IsManagedClient(client.GetID()) {
 		if client, err = ctx.Providers.OpenIDConnect.ClientForResource(ctx, client.GetID(), requester.GetRequestedResource(), requester.GetRequestedScopes()); err != nil {
@@ -82,8 +83,9 @@ func OAuth2TokenPOST(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter, req *
 			ctx.Providers.OpenIDConnect.WriteAccessError(ctx, rw, requester, oauthelia2.ErrInvalidGrant)
 			return
 		}
-		details, lookupErr := ctx.Providers.UserProvider.GetDetails(grant.Username)
-		if lookupErr != nil || details == nil || !client.IsAuthenticationLevelSufficient(authentication.Level(grant.ManagedLevel), authorization.Subject{Username: details.Username, Groups: details.Groups}) {
+		// Use the same live directory result for resource admission and JWT claims.
+		details, err = oidc.UserDetailerFromSubjectString(ctx, grant.Subject)
+		if err != nil || details == nil || details.GetUsername() != grant.Username || !client.IsAuthenticationLevelSufficient(authentication.Level(grant.ManagedLevel), authorization.Subject{Username: details.GetUsername(), Groups: details.GetGroups()}) {
 			ctx.Providers.OpenIDConnect.WriteAccessError(ctx, rw, requester, oauthelia2.ErrInvalidGrant)
 			return
 		}
@@ -105,7 +107,7 @@ func OAuth2TokenPOST(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter, req *
 
 	ctx.GetLogger().Debugf("Access Request with id '%s' on client with id '%s' is being processed", requester.GetID(), client.GetID())
 
-	if handled := handleOAuth2TokenHydration(ctx, rw, requester, client, requester.GetSession().(*oidc.Session)); handled {
+	if handled := handleOAuth2TokenHydration(ctx, rw, requester, client, requester.GetSession().(*oidc.Session), details); handled {
 		return
 	}
 
@@ -126,7 +128,7 @@ func OAuth2TokenPOST(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter, req *
 	ctx.Providers.OpenIDConnect.WriteAccessResponse(ctx, rw, requester, responder)
 }
 
-func handleOAuth2TokenHydration(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter, requester oauthelia2.AccessRequester, client oidc.Client, session *oidc.Session) (handled bool) {
+func handleOAuth2TokenHydration(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter, requester oauthelia2.AccessRequester, client oidc.Client, session *oidc.Session, details oidc.UserDetailer) (handled bool) {
 	var err error
 
 	if requester.GetGrantTypes().ExactOne(oidc.GrantTypeClientCredentials) {
@@ -166,9 +168,10 @@ func handleOAuth2TokenHydration(ctx *middlewares.AutheliaCtx, rw http.ResponseWr
 			return false
 		}
 
-		var detailer oidc.UserDetailer
-
-		if detailer, err = oidc.UserDetailerFromSubjectString(ctx, session.Subject); err != nil {
+		if details == nil {
+			details, err = oidc.UserDetailerFromSubjectString(ctx, session.Subject)
+		}
+		if err != nil {
 			ctx.GetLogger().
 				WithFields(map[string]any{"oauth2_access_request_id": requester.GetID()}).
 				WithError(oauthelia2.ErrorToDebugRFC6749Error(err)).
@@ -181,7 +184,7 @@ func handleOAuth2TokenHydration(ctx *middlewares.AutheliaCtx, rw http.ResponseWr
 
 		extra := map[string]any{}
 
-		if err = client.GetClaimsStrategy().HydrateAccessTokenClaims(ctx, ctx.Providers.OpenIDConnect.GetScopeStrategy(ctx), client, requester.GetRequestedScopes(), nil, nil, detailer, requester.GetRequestedAt(), ctx.GetClock().Now(), nil, extra); err != nil {
+		if err = client.GetClaimsStrategy().HydrateAccessTokenClaims(ctx, ctx.Providers.OpenIDConnect.GetScopeStrategy(ctx), client, requester.GetRequestedScopes(), nil, nil, details, requester.GetRequestedAt(), ctx.GetClock().Now(), nil, extra); err != nil {
 			ctx.GetLogger().
 				WithFields(map[string]any{"oauth2_access_request_id": requester.GetID()}).
 				WithError(oauthelia2.ErrorToDebugRFC6749Error(err)).

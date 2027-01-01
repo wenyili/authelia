@@ -50,6 +50,10 @@ func UserDetailerFromSubject(ctx Context, subject uuid.UUID) (detailer UserDetai
 		return nil, err
 	}
 
+	if details == nil {
+		return nil, fmt.Errorf("user provider returned no details for subject")
+	}
+
 	return details, nil
 }
 

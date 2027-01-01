@@ -29,6 +29,7 @@ func TestHandleOAuth2TokenHydration(t *testing.T) {
 	testCases := []struct {
 		name    string
 		session *oidc.Session
+		details oidc.UserDetailer
 		handled bool
 		setup   func(t *testing.T, mock *mocks.MockAutheliaCtx, requester *mocks.MockAccessRequester, client *mocks.MockOIDCClient, strategy *mocks.MockClaimsStrategy)
 		expect  func(t *testing.T, mock *mocks.MockAutheliaCtx, session *oidc.Session)
@@ -182,6 +183,7 @@ func TestHandleOAuth2TokenHydration(t *testing.T) {
 			name:    "ShouldHydrateJWTProfileClaimsIntoExistingAccessToken",
 			session: newTestOIDCSessionWithAccessToken(subject.String()),
 			handled: false,
+			details: &authentication.UserDetailsExtended{},
 			setup: func(t *testing.T, mock *mocks.MockAutheliaCtx, requester *mocks.MockAccessRequester, client *mocks.MockOIDCClient, strategy *mocks.MockClaimsStrategy) {
 				requester.EXPECT().GetGrantTypes().Return(oauthelia2.Arguments{oidc.GrantTypeAuthorizationCode}).AnyTimes()
 				requester.EXPECT().GetRequestedScopes().Return(oauthelia2.Arguments{oidc.ScopeOpenID}).AnyTimes()
@@ -191,7 +193,7 @@ func TestHandleOAuth2TokenHydration(t *testing.T) {
 				client.EXPECT().GetEnableJWTProfileOAuthAccessTokens().Return(true).AnyTimes()
 				client.EXPECT().GetClaimsStrategy().Return(strategy).AnyTimes()
 
-				expectSubjectLookup(t, mock, subject)
+				// A second lookup is unexpected when the resource admission step supplied details.
 
 				strategy.EXPECT().
 					HydrateAccessTokenClaims(gomock.Any(), gomock.Any(), gomock.Eq(client), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
@@ -251,7 +253,7 @@ func TestHandleOAuth2TokenHydration(t *testing.T) {
 				tc.setup(t, mock, requester, client, strategy)
 			}
 
-			handled := handleOAuth2TokenHydration(mock.Ctx, rw, requester, client, tc.session)
+			handled := handleOAuth2TokenHydration(mock.Ctx, rw, requester, client, tc.session, tc.details)
 
 			assert.Equal(t, tc.handled, handled)
 
