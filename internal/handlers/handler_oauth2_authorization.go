@@ -6,15 +6,16 @@ package handlers
 
 import (
 	"errors"
-	"github.com/authelia/authelia/v4/internal/authorization"
 	"net/http"
 	"net/url"
 
 	oauthelia2 "authelia.com/provider/oauth2"
 
 	"github.com/authelia/authelia/v4/internal/authentication"
+	"github.com/authelia/authelia/v4/internal/authorization"
 	"github.com/authelia/authelia/v4/internal/middlewares"
 	"github.com/authelia/authelia/v4/internal/model"
+	"github.com/authelia/authelia/v4/internal/oauthregistry"
 	"github.com/authelia/authelia/v4/internal/oidc"
 	"github.com/authelia/authelia/v4/internal/session"
 )
@@ -57,6 +58,13 @@ func OAuth2AuthorizationGET(ctx *middlewares.AutheliaCtx, rw http.ResponseWriter
 		return
 	}
 
+	if c := requester.GetClient(); c != nil && ctx.Providers.OpenIDConnect.IsManagedClient(c.GetID()) {
+		if raw := requester.GetRequestForm().Get("redirect_uri"); raw != "" && !oauthregistry.MatchesRedirect(raw, c.GetRedirectURIs()) {
+			// Only the issuer can display errors for an unbound callback.
+			ctx.Providers.OpenIDConnect.WriteAuthorizeError(ctx, rw, oauthelia2.NewAuthorizeRequest(), oauthelia2.ErrInvalidRequest.WithHint("The callback does not match this client's registered redirect URIs."))
+			return
+		}
+	}
 	if requester.GetResponseMode() == oidc.ResponseModeFormPost {
 		ctx.SetUserValue(middlewares.UserValueKeyOpenIDConnectResponseModeFormPost, true)
 	}

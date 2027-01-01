@@ -2648,8 +2648,8 @@ components:
         revision: {type: integer, minimum: 0}
         issuer: {type: string, readOnly: true}
         open: {type: boolean}
-        loopback: {type: boolean}
-        https_callbacks: {type: array, items: {type: string, format: uri}}
+        loopback: {type: boolean, deprecated: true, description: Legacy field ignored by callback validation.}
+        https_callbacks: {type: array, deprecated: true, description: Legacy field ignored by callback validation., items: {type: string, format: uri}}
         auth_methods: {type: array, items: {enum: [none, client_secret_basic, client_secret_post]}}
         max_clients: {type: integer, minimum: 1, maximum: 100000}
         per_minute: {type: integer, minimum: 1, maximum: 1000}

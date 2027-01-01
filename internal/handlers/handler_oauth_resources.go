@@ -165,8 +165,8 @@ func OAuthClientRegistrationPOST(ctx *middlewares.AutheliaCtx) {
 		return
 	}
 	for _, u := range r.Redirects {
-		if !s.AllowsRedirect(u) {
-			registrationError(ctx, 400, "invalid_redirect_uri", "Callback is not allowed by the registration policy.")
+		if !reg.ValidRedirect(u) {
+			registrationError(ctx, 400, "invalid_redirect_uri", "Supply an absolute HTTPS callback or an HTTP loopback callback without user information, wildcards, or fragments.")
 			return
 		}
 	}

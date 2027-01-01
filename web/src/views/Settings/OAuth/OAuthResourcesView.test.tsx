@@ -20,9 +20,7 @@ it("starts empty and saves a resource with administrator-defined scope and admis
         clients: [],
         settings: {
             auth_methods: ["none"],
-            https_callbacks: [],
             issuer: "https://issuer.example.test",
-            loopback: false,
             max_clients: 10,
             open: false,
             per_minute: 1,

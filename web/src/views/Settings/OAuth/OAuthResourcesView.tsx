@@ -259,28 +259,7 @@ export default function OAuthResourcesView() {
                             />{" "}
                             {t("Accept new registrations")}
                         </label>
-                        <label>
-                            <input
-                                type="checkbox"
-                                checked={draft.loopback}
-                                onChange={(e) => setDraft({ ...draft, loopback: e.target.checked })}
-                            />{" "}
-                            {t("Allow local loopback callbacks")}
-                        </label>
-                        <label>
-                            {t("Allowed HTTPS callbacks (one per line)")}
-                            <textarea
-                                className="block w-full rounded-md border p-2"
-                                rows={4}
-                                value={draft.https_callbacks.join("\n")}
-                                onChange={(e) =>
-                                    setDraft({
-                                        ...draft,
-                                        https_callbacks: e.target.value ? e.target.value.split("\n") : [],
-                                    })
-                                }
-                            />
-                        </label>
+                        <p>{t("Clients register their own HTTPS or local loopback callback URLs.")}</p>
                         <fieldset>
                             <legend>{t("Client authentication methods")}</legend>
                             {["none", "client_secret_basic", "client_secret_post"].map((method) => (

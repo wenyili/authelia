@@ -78,8 +78,8 @@ class Browser:
         finally:
             conn.close()
 
-    def authorize(self, client, managed=False, scope="openid"):
-        callback_uri = CALLBACK if managed else "https://legacy.example.test/oauth/callback"
+    def authorize(self, client, managed=False, scope="openid", callback_uri=None, *, expected_error=None, exchange_uri=None):
+        callback_uri = callback_uri or (CALLBACK if managed else "https://legacy.example.test/oauth/callback")
         verifier = nonce()
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
         params = dict(client_id=client, response_type="code", redirect_uri=callback_uri, state=nonce(),
@@ -87,6 +87,9 @@ class Browser:
         if managed:
             params.update(resource=RESOURCE, scope="reports.read offline_access")
         start = self.request("/api/oidc/authorization?" + urlencode(params), expected=(302, 303))
+        if expected_error:
+            assert parse_qs(urlsplit(start).query)["error"] == [expected_error]
+            return start
         flow = parse_qs(urlsplit(start).query)["flow_id"][0]
         consent = self.request("/api/oidc/consent?flow_id=" + flow)["data"]
         assert consent["client_id"] == client
@@ -99,8 +102,8 @@ class Browser:
         query = parse_qs(urlsplit(callback).query)
         assert query["state"] == [params["state"]]
         return self.request("/api/oidc/token", "POST", dict(grant_type="authorization_code",
-                            client_id=client, code=query["code"][0], redirect_uri=callback_uri,
-                            code_verifier=verifier), form=True)
+                            client_id=client, code=query["code"][0], redirect_uri=exchange_uri or callback_uri,
+                            code_verifier=verifier), form=True, expected=(400,) if exchange_uri else (200,))
 
 
 def settings(root, issuer, port, signing_key):
@@ -232,14 +235,33 @@ def smoke(args, local):
             codes = re.findall(r"(?<![A-Za-z0-9])[A-Z0-9]{8}(?![A-Za-z0-9])", (local / "notifications").read_text())
             browser.request("/api/admin/session/elevation", "PUT", {"otc": codes[-1]})
             policy = browser.request("/api/admin/oauth/resources")["data"]["settings"]
-            policy.update(open=True, loopback=True, resources=[dict(uri=RESOURCE, name="Reports", enabled=True,
+            policy.update(open=True, resources=[dict(uri=RESOURCE, name="Reports", enabled=True,
                           group="operators", level="one_factor", scopes=[dict(name="reports.read", description="Read reports")])])
             browser.request("/api/admin/oauth/resources", "PUT", policy)
             assert browser.request("/.well-known/oauth-authorization-server")["registration_endpoint"] == browser.issuer + "/api/oidc/register"
-            client = browser.request("/api/oidc/register", "POST", dict(client_name="Reports client",
-                                     redirect_uris=[CALLBACK], grant_types=["authorization_code", "refresh_token"],
-                                     token_endpoint_auth_method="none"), expected=(201,))
-            grant = browser.authorize(client["client_id"], managed=True)
+            anonymous = Browser(port, local / "cert.pem")
+            def register(callback):
+                client = anonymous.request("/api/oidc/register", "POST", dict(client_name="Reports client",
+                                           redirect_uris=[callback], grant_types=["authorization_code", "refresh_token"],
+                                           token_endpoint_auth_method="none"), expected=(201,))
+                assert client["redirect_uris"] == [callback]
+                return client["client_id"]
+
+            remote_uri = "https://new-client.example.test/oauth/return"
+            remote_id = register(remote_uri)
+            local_id = register(CALLBACK)
+            assert remote_id != local_id
+            rejected = browser.authorize(remote_id, managed=True, callback_uri=CALLBACK, expected_error="invalid_request")
+            assert rejected.startswith(browser.issuer + "/")
+            native = browser.authorize(local_id, managed=True, callback_uri=CALLBACK.replace("12345", "23456"))
+            assert native["access_token"]
+            rejected = browser.authorize(remote_id, managed=True, callback_uri=remote_uri, exchange_uri=CALLBACK)
+            assert rejected["error"] == "invalid_grant"
+            outsider = Browser(port, local / "cert.pem")
+            outsider.request("/api/firstfactor", "POST", {"username": "bob", "password": password})
+            outsider.authorize(remote_id, managed=True, callback_uri=remote_uri, expected_error="access_denied")
+            grant = browser.authorize(remote_id, managed=True, callback_uri=remote_uri)
+            print("PASS anonymous HTTPS and loopback registration, per-client callbacks, code exchange and group admission", flush=True)
             token = grant["access_token"]
             header, claims, signature = token.split(".")
             assert decode_jwt_part(header)["typ"].lower() == "at+jwt"
@@ -252,7 +274,7 @@ def smoke(args, local):
             sig = local / "signature"
             sig.write_bytes(base64.urlsafe_b64decode(signature + "=" * (-len(signature) % 4)))
             run("openssl", "dgst", "-sha256", "-verify", public_key, "-signature", sig, input=f"{header}.{claims}".encode())
-            refresh = dict(client_id=client["client_id"], grant_type="refresh_token", refresh_token=grant["refresh_token"])
+            refresh = dict(client_id=remote_id, grant_type="refresh_token", refresh_token=grant["refresh_token"])
             renewed = browser.request("/api/oidc/token", "POST", refresh, form=True)
             renewed_claims = decode_jwt_part(renewed["access_token"].split(".")[1])
             assert renewed_claims["aud"] == payload["aud"] and renewed_claims["sub"] == payload["sub"]

@@ -49,13 +49,16 @@ func TestResourcePolicy(t *testing.T) {
 }
 
 func TestRegistrationCallbacks(t *testing.T) {
-	s := Settings{HTTPSCallbacks: []string{"https://client.example.test/callback"}}
-	assert.False(t, s.AllowsRedirect("http://127.0.0.1:8080/cb"))
-	s.Loopback = true
-	for _, raw := range []string{"http://127.0.0.1:8080/cb", "http://[::1]/cb", "https://client.example.test/callback"} {
-		assert.True(t, s.AllowsRedirect(raw), raw)
+	for _, raw := range []string{"https://new.example.test/cb?key=value", "http://127.0.0.1:8080/cb", "http://[::1]/cb", "http://localhost:9000/return"} {
+		assert.True(t, ValidRedirect(raw), raw)
 	}
-	for _, raw := range []string{"http://local.example.test/cb", "https://client.example.test/other", "http://alice@127.0.0.1/cb", "http://localhost/cb#fragment"} {
-		assert.False(t, s.AllowsRedirect(raw), raw)
+	for _, raw := range []string{"http://client.example.test/cb", "/callback", "https:///cb", "https://u@client.example.test/cb", "http://localhost/cb#fragment", "https://*.example.test/cb", "https://example.test:65536/cb", "https://[localhost]/cb", "http://127.0.0.1:0/cb", "https://example.test/c b"} {
+		assert.False(t, ValidRedirect(raw), raw)
+	}
+	registered := []string{"https://one.example.test/cb", "http://[::1]:8000/cb?state=1"}
+	assert.True(t, MatchesRedirect(registered[0], registered))
+	assert.True(t, MatchesRedirect("http://[::1]:9090/cb?state=1", registered))
+	for _, raw := range []string{"https://two.example.test/cb", "http://[::1]:9090/other?state=1", "http://[::1]:9090/cb?state=2"} {
+		assert.False(t, MatchesRedirect(raw, registered), raw)
 	}
 }

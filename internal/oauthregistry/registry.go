@@ -9,9 +9,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -38,10 +40,12 @@ type Resource struct {
 	WebURL  string  `json:"web_url"`
 }
 type Settings struct {
-	Revision       int64      `json:"revision"`
-	Issuer         string     `json:"issuer"`
-	Open           bool       `json:"open"`
-	Loopback       bool       `json:"loopback"`
+	Revision int64  `json:"revision"`
+	Issuer   string `json:"issuer"`
+	Open     bool   `json:"open"`
+	// Deprecated: accepted for compatibility with earlier registry settings.
+	Loopback bool `json:"loopback"`
+	// Deprecated: callbacks are registered per client.
 	HTTPSCallbacks []string   `json:"https_callbacks"`
 	AuthMethods    []string   `json:"auth_methods"`
 	MaxClients     int        `json:"max_clients"`
@@ -86,8 +90,8 @@ func (s Settings) Validate(previous Settings) error {
 	if s.MaxClients < 1 || s.MaxClients > 100000 || s.PerMinute < 1 || s.PerMinute > 1000 {
 		return errors.New("registration limits are out of range")
 	}
-	if len(s.Resources) > 128 || len(s.HTTPSCallbacks) > 128 {
-		return errors.New("too many resources or callback URLs")
+	if len(s.Resources) > 128 {
+		return errors.New("too many resources")
 	}
 	if len(s.AuthMethods) == 0 && s.Open {
 		return errors.New("select a token endpoint authentication method before enabling registration")
@@ -98,13 +102,6 @@ func (s Settings) Validate(previous Settings) error {
 			return errors.New("invalid or duplicate token endpoint authentication method")
 		}
 		methods[method] = true
-	}
-	urls := map[string]bool{}
-	for _, raw := range s.HTTPSCallbacks {
-		if _, ok := httpsURI(raw, false); !ok || urls[raw] {
-			return fmt.Errorf("invalid or duplicate HTTPS callback %q", raw)
-		}
-		urls[raw] = true
 	}
 	resources := map[string]bool{}
 	var bindings []*url.URL
@@ -200,13 +197,48 @@ func (s Settings) WebResource(target *url.URL) *Resource {
 	}
 	return nil
 }
-func (s Settings) AllowsRedirect(raw string) bool {
-	if slices.Contains(s.HTTPSCallbacks, raw) {
-		return true
-	}
+
+// ValidRedirect accepts HTTPS callbacks and HTTP callbacks on a loopback host.
+func ValidRedirect(raw string) bool {
 	u, err := url.Parse(raw)
-	if err != nil || !s.Loopback || !validText(raw, 2048) || u.Scheme != "http" || u.User != nil || strings.ContainsAny(raw, "#*\\") {
+	if err != nil || !validText(raw, 2048) || strings.IndexFunc(raw, unicode.IsSpace) >= 0 || strings.ContainsAny(raw, "#*\\") || u.Hostname() == "" || u.User != nil {
 		return false
 	}
-	return slices.Contains([]string{"127.0.0.1", "::1", "localhost"}, u.Hostname())
+	host := u.Hostname()
+	if strings.HasPrefix(u.Host, "[") || strings.Contains(host, ":") {
+		ip, err := netip.ParseAddr(host)
+		if err != nil || !ip.Is6() || ip.Zone() != "" || !strings.HasPrefix(u.Host, "[") {
+			return false
+		}
+	}
+	if port := u.Port(); port != "" {
+		if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
+			return false
+		}
+	} else if strings.HasSuffix(u.Host, ":") {
+		return false
+	}
+	return u.Scheme == "https" || (u.Scheme == "http" && (strings.EqualFold(host, "localhost") || host == "127.0.0.1" || host == "::1"))
+}
+
+// MatchesRedirect permits a native loopback IP callback to vary only its listening port.
+func MatchesRedirect(raw string, registered []string) bool {
+	if !ValidRedirect(raw) {
+		return false
+	}
+	if slices.Contains(registered, raw) {
+		return true
+	}
+	u, _ := url.Parse(raw)
+	if u.Scheme != "http" || (u.Hostname() != "127.0.0.1" && u.Hostname() != "::1") {
+		return false
+	}
+	// Compare the raw strings so escaped paths, queries and all other components stay bound.
+	for _, candidate := range registered {
+		v, err := url.Parse(candidate)
+		if err == nil && v.Hostname() == u.Hostname() && strings.Replace(raw, "://"+u.Host, "://"+v.Host, 1) == candidate {
+			return true
+		}
+	}
+	return false
 }

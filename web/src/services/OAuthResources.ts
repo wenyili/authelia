@@ -18,9 +18,7 @@ export interface Settings {
     revision: number;
     issuer: string;
     open: boolean;
-    loopback: boolean;
     auth_methods: string[];
-    https_callbacks: string[];
     max_clients: number;
     per_minute: number;
     resources: Resource[];
