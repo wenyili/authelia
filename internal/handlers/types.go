@@ -232,6 +232,7 @@ type handlerAuthorizationConsent func(
 	requester oauthelia2.Requester) (consent *model.OAuth2ConsentSession, handled bool)
 
 type bodyGETAdminSessionElevation struct {
+	PasswordOnly            bool     `json:"password_only,omitempty"`
 	Elevated                bool     `json:"elevated"`
 	Expires                 int      `json:"expires"`
 	SecondFactor            bool     `json:"second_factor"`

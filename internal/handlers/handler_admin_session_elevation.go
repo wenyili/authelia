@@ -40,6 +40,16 @@ func AdminSessionElevationGET(ctx *middlewares.AutheliaCtx) {
 		return
 	}
 
+	if ctx.Configuration.Administration.OAuthResourcePasswordOnly {
+		bound := middlewares.HasOAuthPasswordSession(ctx, &userSession)
+		response := bodyGETAdminSessionElevation{PasswordOnly: true, RequireReauthentication: !bound}
+		if !bound {
+			response.ReauthenticationMethods = []string{middlewares.ReauthenticationMethodPassword}
+		}
+		_ = ctx.SetJSONBody(response)
+		return
+	}
+
 	config := ctx.Configuration.Administration.ElevatedSession
 
 	response := &bodyGETAdminSessionElevation{

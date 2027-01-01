@@ -5,10 +5,11 @@
 import { useEffect } from "react";
 
 import { useTranslation } from "react-i18next";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useHref, useLocation } from "react-router";
 
 import { Button } from "@components/UI/Button";
 import { IndexRoute, SecuritySubRoute, SettingsTwoFactorAuthenticationSubRoute } from "@constants/Routes";
+import { Flow, RedirectionURL } from "@constants/SearchParams";
 import { useRouterNavigate } from "@hooks/RouterNavigate";
 import { useAutheliaState } from "@hooks/State";
 import { useUserInfoGET } from "@hooks/UserInfo";
@@ -26,6 +27,8 @@ const SettingsRouter = function () {
         fetchUser();
     }, [fetchUser]);
     const navigate = useRouterNavigate();
+    const location = useLocation();
+    const returnPath = useHref(location);
     const [state, fetchState, , fetchStateError] = useAutheliaState();
 
     useEffect(() => {
@@ -34,9 +37,20 @@ const SettingsRouter = function () {
 
     useEffect(() => {
         if (fetchStateError || (state && state.authentication_level < AuthenticationLevel.OneFactor)) {
-            navigate(IndexRoute);
+            const params = new URLSearchParams(location.search);
+            if (params.has(Flow) || params.has(RedirectionURL)) {
+                navigate(IndexRoute);
+            } else {
+                navigate(
+                    IndexRoute,
+                    true,
+                    true,
+                    true,
+                    new URLSearchParams({ [RedirectionURL]: window.location.origin + returnPath }),
+                );
+            }
         }
-    }, [state, fetchStateError, navigate]);
+    }, [state, fetchStateError, navigate, location.search, returnPath]);
 
     let resourcePage;
     if (user?.oauth_resources) {

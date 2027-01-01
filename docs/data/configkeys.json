@@ -50,6 +50,11 @@
     "env": "AUTHELIA_ADMINISTRATION_ENABLED"
   },
   {
+    "path": "administration.oauth_resource_password_only",
+    "secret": false,
+    "env": "AUTHELIA_ADMINISTRATION_OAUTH_RESOURCE_PASSWORD_ONLY"
+  },
+  {
     "path": "authentication_backend.file.password.algorithm",
     "secret": false,
     "env": "AUTHELIA_AUTHENTICATION_BACKEND_FILE_PASSWORD_ALGORITHM"

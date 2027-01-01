@@ -77,9 +77,10 @@ type Identity struct {
 
 // Elevations describes various session elevations.
 type Elevations struct {
-	User         *Elevation
-	Admin        *Elevation
-	AdminBinding string `json:",omitempty"`
+	User                 *Elevation
+	Admin                *Elevation
+	AdminBinding         string `json:",omitempty"`
+	OAuthPasswordBinding string `json:",omitempty"`
 }
 
 // Elevation is an individual elevation.

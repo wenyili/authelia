@@ -171,8 +171,11 @@ def smoke(args, local):
                       capture_output=True, text=True).stdout
     password = nonce()
     digest = run("openssl", "passwd", "-6", "-stdin", input=password + "\n", capture_output=True, text=True).stdout.strip()
-    (local / "users.yml").write_text(json.dumps({"users": {"alice": {"displayname": "Alice", "email": "alice@example.test",
-                                                  "password": digest, "groups": ["operators"]}}}))
+    users = {
+        "alice": {"displayname": "Alice", "email": "alice@example.test", "password": digest, "groups": ["operators"]},
+        "bob": {"displayname": "Bob", "email": "bob@example.test", "password": digest, "groups": ["users"]},
+    }
+    (local / "users.yml").write_text(json.dumps({"users": users}))
     root = Path("/config") if args.image else local
     config = settings(root, f"https://{HOST}:{port}", port, signing_key)
     forward_headers = {"X-Forwarded-Method": "GET", "X-Forwarded-Proto": "https",
@@ -260,6 +263,27 @@ def smoke(args, local):
             browser.request("/api/oidc/token", "POST", refresh, form=True, expected=(400,))
             print("PASS resource refresh and denial after administrator changes admission group", flush=True)
             print("PASS opt-in configuration: same subject after restart, static client, registration and signed resource token")
+
+    # Reuse the same settings and database to exercise a change of administrator authentication policy.
+    config["administration"]["oauth_resource_password_only"] = True
+    with server(args, local, port, config) as browser:
+        target = browser.issuer + "/settings/oauth-resources"
+        response = browser.request("/api/firstfactor", "POST", {"username": "alice", "password": password, "targetURL": target})
+        assert response["data"]["redirect"] == target
+        state = browser.request("/api/admin/session/elevation")["data"]
+        assert state["password_only"] and not state["require_reauthentication"] and not state["second_factor"]
+        policy = browser.request("/api/admin/oauth/resources")["data"]["settings"]
+        browser.request("/api/admin/oauth/resources", "PUT", policy)
+        del browser.cookies["__Host-authelia_oauth_password"]
+        state = browser.request("/api/admin/session/elevation")["data"]
+        assert state["require_reauthentication"] and state["reauthentication_methods"] == ["password"]
+        browser.request("/api/admin/oauth/resources", expected=(403,))
+        browser.request("/api/firstfactor/reauthenticate", "POST", {"password": password})
+        browser.request("/api/admin/oauth/resources")
+        member = Browser(port, local / "cert.pem")
+        member.request("/api/firstfactor", "POST", {"username": "bob", "password": password})
+        member.request("/api/admin/oauth/resources", expected=(403,))
+        print("PASS original settings destination and password-only admin access for fresh and existing sessions", flush=True)
 
 
 if __name__ == "__main__":

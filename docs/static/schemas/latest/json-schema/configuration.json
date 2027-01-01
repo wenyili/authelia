@@ -4730,6 +4730,12 @@
           "description": "Enables administrator-managed OAuth resources and dynamic clients.",
           "default": false
         },
+        "oauth_resource_password_only": {
+          "type": "boolean",
+          "title": "OAuth Resource Password Only",
+          "description": "Allow OAuth resource administrators to use their password-authenticated portal session.",
+          "default": false
+        },
         "elevated_session": {
           "$ref": "#/$defs/AdministrationElevatedSession",
           "title": "Elevated Session",

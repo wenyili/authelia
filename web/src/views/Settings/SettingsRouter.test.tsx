@@ -86,12 +86,18 @@ it("unauthenticated state calls navigate to index route", async () => {
     ]);
     await act(async () => {
         render(
-            <MemoryRouter initialEntries={["/settings"]}>
+            <MemoryRouter initialEntries={["/settings/oauth-resources?tab=clients#list"]}>
                 <SettingsRouter />
             </MemoryRouter>,
         );
     });
-    expect(mockNavigate).toHaveBeenCalledWith("/");
+    expect(mockNavigate).toHaveBeenCalledWith(
+        "/",
+        true,
+        true,
+        true,
+        new URLSearchParams({ rd: window.location.origin + "/settings/oauth-resources?tab=clients#list" }),
+    );
 });
 
 it("fetchStateError calls navigate to index route", async () => {
@@ -104,7 +110,13 @@ it("fetchStateError calls navigate to index route", async () => {
             </MemoryRouter>,
         );
     });
-    expect(mockNavigate).toHaveBeenCalledWith("/");
+    expect(mockNavigate).toHaveBeenCalledWith(
+        "/",
+        true,
+        true,
+        true,
+        new URLSearchParams({ rd: window.location.origin + "/settings" }),
+    );
 });
 
 it("authenticated state does not call navigate", async () => {

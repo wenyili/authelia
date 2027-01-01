@@ -18,6 +18,7 @@ import SecondFactorDialog from "@views/Settings/Common/SecondFactorDialog";
 import OAuthResourcesView from "@views/Settings/OAuth/OAuthResourcesView";
 
 interface Elevation {
+    password_only?: boolean;
     elevated: boolean;
     expires: number;
     has_second_factor: boolean;
@@ -73,6 +74,7 @@ export default function OAuthResourceSettings({ user }: { user: UserInfo }) {
             setBusy(false);
         }
     }
+    if (state?.password_only && !state.require_reauthentication) return <OAuthResourcesView />;
     if (ready)
         return (
             <>

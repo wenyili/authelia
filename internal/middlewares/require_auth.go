@@ -5,6 +5,7 @@
 package middlewares
 
 import (
+	"crypto/rand"
 	"crypto/subtle"
 	"fmt"
 	"github.com/valyala/fasthttp"
@@ -365,12 +366,53 @@ func replyAdminElevatedForbidden(ctx *AutheliaCtx, response AdminElevatedForbidd
 
 const AdminBindingCookie = "__Host-authelia_oauth_admin"
 
+const oauthPasswordCookie = "__Host-authelia_oauth_password"
+
+func isAdminPortalOrigin(ctx *AutheliaCtx) bool {
+	expected := ctx.GetSessionConfig().AutheliaURL
+	actual, err := ctx.IssuerURL()
+	return err == nil && expected != nil && expected.Scheme == "https" && actual.Scheme == expected.Scheme && actual.Host == expected.Host &&
+		(ctx.IsGet() || string(ctx.Request.Header.Peek("Origin")) == expected.Scheme+"://"+expected.Host)
+}
+
+// BindOAuthPasswordSession ties a successful portal password check to this browser on the issuer host.
+func BindOAuthPasswordSession(ctx *AutheliaCtx, s *session.UserSession) {
+	a := ctx.Configuration.Administration
+	if !a.OAuthResourcesEnabled() || !a.OAuthResourcePasswordOnly || !slices.Contains(s.Groups, a.AdminGroup) || !isAdminPortalOrigin(ctx) {
+		return
+	}
+	s.Elevations.OAuthPasswordBinding = rand.Text()
+	cookie := fasthttp.AcquireCookie()
+	defer fasthttp.ReleaseCookie(cookie)
+	cookie.SetKey(oauthPasswordCookie)
+	cookie.SetValue(s.Elevations.OAuthPasswordBinding)
+	cookie.SetPath("/")
+	cookie.SetSecure(true)
+	cookie.SetHTTPOnly(true)
+	cookie.SetSameSite(fasthttp.CookieSameSiteStrictMode)
+	ctx.Response.Header.SetCookie(cookie)
+}
+
+func HasOAuthPasswordSession(ctx *AutheliaCtx, s *session.UserSession) bool {
+	binding := s.Elevations.OAuthPasswordBinding
+	return binding != "" && subtle.ConstantTimeCompare([]byte(binding), ctx.Request.Header.Cookie(oauthPasswordCookie)) == 1
+}
+
+func RequireOAuthPasswordSession(next RequestHandler) RequestHandler {
+	return func(ctx *AutheliaCtx) {
+		s, err := ctx.GetSession()
+		if err != nil || !HasOAuthPasswordSession(ctx, &s) {
+			ctx.ReplyForbidden()
+			return
+		}
+		next(ctx)
+	}
+}
+
 // RequireAdminOrigin confines management traffic to the configured authentication portal.
 func RequireAdminOrigin(next RequestHandler) RequestHandler {
 	return func(ctx *AutheliaCtx) {
-		expected := ctx.GetSessionConfig().AutheliaURL
-		actual, err := ctx.IssuerURL()
-		if err != nil || expected == nil || expected.Scheme != "https" || actual.Scheme != expected.Scheme || actual.Host != expected.Host || (!ctx.IsGet() && string(ctx.Request.Header.Peek("Origin")) != expected.Scheme+"://"+expected.Host) {
+		if !isAdminPortalOrigin(ctx) {
 			ctx.ReplyForbidden()
 			return
 		}

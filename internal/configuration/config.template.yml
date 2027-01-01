@@ -37,6 +37,7 @@
 # administration:
 #   enabled: false
 #   enable_oauth_resource_management: false
+#   oauth_resource_password_only: false
 #   admin_group: authelia-admin
 
 

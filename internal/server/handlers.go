@@ -219,19 +219,25 @@ func handlerMain(config *schema.Configuration, providers middlewares.Providers) 
 		admin := func(h middlewares.RequestHandler) fasthttp.RequestHandler {
 			return middleware1FA(middlewares.RequireAdminOrigin(middlewares.RequireAdminUser(h)))
 		}
-		elevated := func(h middlewares.RequestHandler) fasthttp.RequestHandler {
-			return admin(middlewares.RequireAdminElevated(h))
+		requireResourceSession := middlewares.RequireAdminElevated
+		if config.Administration.OAuthResourcePasswordOnly {
+			requireResourceSession = middlewares.RequireOAuthPasswordSession
+		}
+		resourceAdmin := func(h middlewares.RequestHandler) fasthttp.RequestHandler {
+			return admin(requireResourceSession(h))
 		}
 		limit := func(c schema.ServerEndpointRateLimit) func(middlewares.RequestHandler) middlewares.RequestHandler {
 			return middlewares.NewRateLimiter(middlewares.WithRateLimitConfig(c), middlewares.WithRateLimitCollector(providers.GarbageCollector)).Middleware()
 		}
 		r.GET("/api/admin/session/elevation", admin(handlers.AdminSessionElevationGET))
-		r.POST("/api/admin/session/elevation", admin(limit(config.Server.Endpoints.RateLimits.SessionElevationStart)(handlers.AdminSessionElevationPOST)))
-		r.PUT("/api/admin/session/elevation", admin(limit(config.Server.Endpoints.RateLimits.SessionElevationFinish)(handlers.AdminSessionElevationPUT)))
-		r.DELETE("/api/admin/session/elevation", admin(handlers.AdminSessionElevationDELETE))
-		r.GET("/api/admin/oauth/resources", elevated(handlers.OAuthResourcesGET))
-		r.PUT("/api/admin/oauth/resources", elevated(handlers.OAuthResourcesPUT))
-		r.POST("/api/admin/oauth/clients/{id}/disable", elevated(handlers.OAuthClientDisablePOST))
+		if !config.Administration.OAuthResourcePasswordOnly {
+			r.POST("/api/admin/session/elevation", admin(limit(config.Server.Endpoints.RateLimits.SessionElevationStart)(handlers.AdminSessionElevationPOST)))
+			r.PUT("/api/admin/session/elevation", admin(limit(config.Server.Endpoints.RateLimits.SessionElevationFinish)(handlers.AdminSessionElevationPUT)))
+			r.DELETE("/api/admin/session/elevation", admin(handlers.AdminSessionElevationDELETE))
+		}
+		r.GET("/api/admin/oauth/resources", resourceAdmin(handlers.OAuthResourcesGET))
+		r.PUT("/api/admin/oauth/resources", resourceAdmin(handlers.OAuthResourcesPUT))
+		r.POST("/api/admin/oauth/clients/{id}/disable", resourceAdmin(handlers.OAuthClientDisablePOST))
 	}
 	r.HEAD("/api/health", middlewareAPI(handlers.HealthGET))
 	r.GET("/api/health", middlewareAPI(handlers.HealthGET))
